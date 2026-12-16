@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://oxomic.vercel.app/sitemap.xml
+Sitemap: https://a4ashiqur.vercel.app/sitemap.xml

@@ -1,23 +1,20 @@
-// Oxomic — public blog + private vault (CLOUD edition).
+// a4ashiqur — public news site + private area (CLOUD edition).
 //
-// The vault key is injected at BUILD time by build.mjs from the
-// VITE_DIVINE_KEY environment variable. It is NEVER stored in this repo:
-// src/app.js only carries the "__DIVINE_KEY__" placeholder, and dist/ is
-// gitignored. On Vercel, set VITE_DIVINE_KEY in the project settings.
+// SECURITY: no unlock key is shipped in this code or the built site.
+// The entered key is validated only by successfully decrypting the
+// existing encrypted data (AES-256-GCM, PBKDF2-SHA256 — see crypto.js).
+// A wrong key fails decryption; there is no shipped value to compare
+// against or recover from the built site.
 //
 // CLOUD: when VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY are configured
-// (build-time, same placeholder mechanism), the vault lives in Supabase:
-// the whole vault state is one AES-256-GCM encrypted blob (see crypto.js)
-// in the oxomic_vault table, and uploaded files are encrypted blobs in the
-// vault-files Storage bucket. The cloud only ever sees ciphertext.
-// When cloud is NOT configured, the vault falls back to browser
-// localStorage on that device only, and the UI says so — it never claims
-// cloud sync it does not have.
-const DIVINE_KEY = "__DIVINE_KEY__";
+// at build time, private data lives in Supabase as ciphertext only
+// (one encrypted blob + encrypted file blobs). When cloud is NOT
+// configured, it falls back to encrypted browser localStorage on that
+// device only, and the UI says so.
 const SUPABASE_URL = "__SUPABASE_URL__";
 const SUPABASE_ANON_KEY = "__SUPABASE_ANON_KEY__";
-const SITE_URL = "https://oxomic.vercel.app";
-const SITE_NAME = "Oxomic";
+const SITE_URL = "https://a4ashiqur.vercel.app";
+const SITE_NAME = "a4ashiqur";
 
 // Cloud is configured only when BOTH values were injected at build time
 // (build.mjs replaces the placeholders with "" when the env vars are
@@ -38,6 +35,75 @@ function toast(msg) {
   t._h = setTimeout(() => t.classList.add("hidden"), 2600);
 }
 
+
+/* ================= Back-button navigation (History API) =================
+   One back press = one level back, like an app:
+   viewer -> folder -> vault home -> public blog (vault locks),
+   edit panel -> viewer/folder, article -> list/home.
+   At the public home top level nothing is pushed, so back behaves
+   normally and leaves the site. */
+let histStack = [{ level: "home" }];
+let suppressPop = false;
+let currentView = "home";
+function pushHist(state) {
+  histStack.push(state);
+  try { history.pushState({ a4: state }, "", location.pathname + location.search); } catch { /* file:// etc. */ }
+}
+function replaceHistTop(state) {
+  histStack[histStack.length - 1] = state;
+  try { history.replaceState({ a4: state }, "", location.pathname + location.search); } catch { /* ignore */ }
+}
+function goBack() {
+  if (histStack.length > 1) { history.back(); return true; }
+  return false;
+}
+function unwindToHome() {
+  if (histStack.length > 1) {
+    suppressPop = true;
+    setTimeout(() => { suppressPop = false; }, 300);
+    const n = histStack.length - 1;
+    histStack = [{ level: "home" }];
+    history.go(-n);
+  }
+}
+function applyHist(state) {
+  const modalOpen = !$("#itemModal").classList.contains("hidden");
+  if (modalOpen) $("#itemModal").classList.add("hidden");
+  if (!$("#viewer").classList.contains("hidden")) closeViewer();
+  if (!$("#keyModal").classList.contains("hidden")) closeKeyModal();
+  const vaultOpen = vault && !$("#vaultApp").classList.contains("hidden");
+  if (state.level === "home") {
+    if (vaultOpen) closeVault(); else showView("home");
+  } else if (state.level === "view") {
+    if (vaultOpen) closeVault();
+    showView(state.name);
+  } else if (state.level === "article") {
+    if (vaultOpen) closeVault();
+    showView("article", state.id);
+  } else if (state.level === "vault") {
+    if (!vaultOpen) { showView("home"); return; }
+    currentFolderId = null;
+    renderVault();
+  } else if (state.level === "folder") {
+    if (!vaultOpen) { showView("home"); return; }
+    currentFolderId = state.id;
+    renderVault();
+  } else if (state.level === "viewer") {
+    if (!vaultOpen) { showView("home"); return; }
+    openViewer(state.id);
+  }
+  // "key" / "modal" tops need no applying (back leaves them, above).
+}
+window.__a4HistStack = () => histStack.map((s) => s.level);
+function initHistory() {
+  try { history.replaceState({ a4: { level: "home" } }, "", location.pathname + location.search); } catch { /* ignore */ }
+  window.addEventListener("popstate", () => {
+    if (suppressPop) { suppressPop = false; return; }
+    if (histStack.length > 1) histStack.pop();
+    applyHist(histStack[histStack.length - 1]);
+  });
+}
+
 /* ================= Blog ================= */
 const CATEGORIES = ["All", "Stock Market", "World", "Finance", "Crypto", "Business"];
 let activeCategory = "All";
@@ -56,7 +122,7 @@ function renderChips() {
 
 function articleCard(a) {
   return `<article class="card" data-id="${a.id}">
-    <img class="card-img" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/oxomic-${a.id}/900/500'">
+    <img class="card-img" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${a.id}/900/500'">
     <div class="card-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="card-title">${esc(a.title)}</h3>
@@ -76,6 +142,7 @@ function filteredArticles() {
 }
 
 function showView(name, articleId) {
+  currentView = name;
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === name));
   const view = $("#view");
   if (name === "home") {
@@ -101,18 +168,18 @@ function showView(name, articleId) {
       <span class="cat-tag">${esc(a.category)}</span>
       <h2 class="article-title">${esc(a.title)}</h2>
       <p class="card-meta">${esc(a.date)} · ${esc(a.read)}</p>
-      <img class="article-img" src="${esc(a.image)}" alt="" onerror="this.onerror=null;this.src='https://picsum.photos/seed/oxomic-${a.id}/900/500'">
+      <img class="article-img" src="${esc(a.image)}" alt="" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${a.id}/900/500'">
       ${a.body.map((p) => `<p>${esc(p)}</p>`).join("")}
     </article>`;
-    $("#backHome").addEventListener("click", () => showView("home"));
+    $("#backHome").addEventListener("click", () => { if (!goBack()) showView("home"); });
   } else if (name === "about") {
     view.innerHTML = `<section class="section about">
       <h2 class="section-title">About ${SITE_NAME}</h2>
-      <p>${SITE_NAME} is an independent blog covering world news, finance, markets, crypto and business — short, plain summaries of the stories shaping the day.</p>
+      <p>${SITE_NAME} is an independent news and research site by Ashiqur, covering daily news, forex, finance, markets, crypto, business and world stories — short, plain summaries of the stories shaping the day.</p>
       <p>Everything here is free to read. No account, no sign-up, no paywall.</p>
     </section>`;
   } else if (name === "social") {
-    const text = encodeURIComponent(`${SITE_NAME} — world, finance, markets, crypto & business.`);
+    const text = encodeURIComponent(`${SITE_NAME} — daily news, forex, finance and research.`);
     const url = encodeURIComponent(SITE_URL);
     view.innerHTML = `<section class="section social-section">
       <h2 class="section-title">Share ${SITE_NAME}</h2>
@@ -131,13 +198,16 @@ function showView(name, articleId) {
       catch { toast(SITE_URL); }
     });
   }
-  $$("#view .card").forEach((c) => c.addEventListener("click", () => showView("article", c.dataset.id)));
+  $$("#view .card").forEach((c) => c.addEventListener("click", () => { pushHist({ level: "article", id: c.dataset.id }); showView("article", c.dataset.id); }));
   window.scrollTo({ top: 0 });
 }
 
 function initBlog() {
   renderChips();
-  $$(".nav-btn").forEach((b) => b.addEventListener("click", () => showView(b.dataset.nav)));
+  $$(".nav-btn").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.nav === "home") { unwindToHome(); showView("home"); }
+    else { pushHist({ level: "view", name: b.dataset.nav }); showView(b.dataset.nav); }
+  }));
   const runSearch = () => { searchQuery = $("#siteSearch").value; showView("home"); };
   $("#siteSearchBtn").addEventListener("click", runSearch);
   $("#siteSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
@@ -154,6 +224,7 @@ let lockTimer = null;
 
 function initTitleTrigger() {
   $("#siteTitle").addEventListener("click", () => {
+    if (!$("#keyModal").classList.contains("hidden")) return;
     // Single click resets to the fresh top view; five quick clicks open the key panel.
     clickCount += 1;
     clearTimeout(clickTimer);
@@ -162,12 +233,14 @@ function initTitleTrigger() {
       clickCount = 0;
       openKeyModal();
     } else {
+      unwindToHome();
       showView("home");
     }
   });
 }
 
-function openKeyModal() {
+function openKeyModal(push = true) {
+  if (push) pushHist({ level: "key" });
   $("#keyError").classList.add("hidden");
   $("#keyAttempts").textContent = "";
   $("#keyInput").value = "";
@@ -199,51 +272,71 @@ function setLocked(secondsLeft) {
   }, 500);
 }
 
-function submitKey() {
-  if (Date.now() < lockUntil) return;
-  if (!DIVINE_KEY) {
+// The entered key is never compared with any shipped value. It is
+// validated by decrypting the existing encrypted data: success opens
+// the vault, decryption failure is a wrong key (counted + lockout),
+// and a genuine cloud/network failure is reported separately and is
+// NOT counted as a wrong attempt.
+let unlocking = false;
+async function submitKey() {
+  if (Date.now() < lockUntil || unlocking) return;
+  const val = $("#keyInput").value;
+  if (!val) {
     $("#keyError").classList.remove("hidden");
-    $("#keyError").textContent = "Vault is not configured yet. Set the vault key and rebuild (see README).";
+    $("#keyError").textContent = "Enter the key.";
     return;
   }
-  const val = $("#keyInput").value;
-  if (val === DIVINE_KEY) {
+  unlocking = true;
+  $("#keySubmit").disabled = true;
+  $("#keyError").classList.add("hidden");
+  try {
+    await openVault(val);
     wrongAttempts = 0;
+    replaceHistTop({ level: "vault" });
     closeKeyModal();
-    openVault(val);
-  } else {
-    wrongAttempts += 1;
-    $("#keyError").classList.remove("hidden");
-    $("#keyError").textContent = "Wrong key. Try again.";
-    $("#keyAttempts").textContent = `Attempts: ${wrongAttempts} / 5`;
-    $("#keyInput").value = "";
-    if (wrongAttempts >= 5) {
-      lockUntil = Date.now() + 60000;
-      setLocked(60);
+  } catch (e) {
+    closeVault();
+    openKeyModal(false);
+    const err = $("#keyError");
+    err.classList.remove("hidden");
+    if (e && e.code === "decrypt-failed") {
+      wrongAttempts += 1;
+      err.textContent = "Wrong key. Try again.";
+      $("#keyAttempts").textContent = `Attempts: ${wrongAttempts} / 5`;
+      if (wrongAttempts >= 5) {
+        lockUntil = Date.now() + 60000;
+        setLocked(60);
+      }
+    } else {
+      err.textContent = (e && e.message) || "Could not open the vault.";
     }
+  } finally {
+    unlocking = false;
+    if (Date.now() >= lockUntil) $("#keySubmit").disabled = false;
+    $("#keyInput").value = "";
   }
 }
 
 function initKeyModal() {
   $("#keySubmit").addEventListener("click", submitKey);
-  $("#keyCancel").addEventListener("click", closeKeyModal);
+  $("#keyCancel").addEventListener("click", () => { if (!goBack()) closeKeyModal(); });
   $("#keyInput").addEventListener("keydown", (e) => { if (e.key === "Enter") submitKey(); });
 }
 
 /* ================= Vault ================= */
-const VAULT_KEY = "oxomic_vault_v1";          // local-only mode storage key
+const VAULT_KEY = "oxomic_vault_v1";          // legacy local-only plaintext (migrated on unlock, then removed)
+const VAULT_LOCAL_ENC_KEY = "a4ashiqur_vault_local_v2"; // encrypted local-only envelope
 const VAULT_CACHE_KEY = "oxomic_vault_cache_v1";   // encrypted cloud envelope cache (offline)
 const VAULT_PENDING_KEY = "oxomic_vault_pending_v1"; // "1" when a cloud save is waiting to sync
-const DEFAULT_FOLDERS = ["Personal Information", "Photos", "Documents", "Notes", "Links", "Bookmarks", "Contacts", "Files", "Finance", "Ideas"];
+const DEFAULT_FOLDERS = ["Personal Information", "Photos", "Documents", "Notes", "Bookmarks", "Contacts", "Files", "Finance", "Ideas"];
 let vault = null;
 let currentFolderId = null;
-let vaultFilter = null; // null | 'pinned' | 'note' | 'link' | 'contact' | 'file' | 'photo'
 let vaultQuery = "";
-let vaultSort = "newest";
 
 // Cloud session state — lives only in memory, cleared on logout.
 let encKey = null;        // AES-GCM CryptoKey derived from the entered vault key
 let cloudSaltB64 = null;  // salt stored with the cloud vault row
+let localSaltB64 = null;  // salt for the encrypted local-only envelope
 let cloudOffline = false; // true when showing the last synced copy (no connection)
 let cloudPending = false; // true when local changes are waiting to sync
 const blobUrlCache = new Map(); // itemId -> object URL of decrypted file bytes
@@ -252,16 +345,92 @@ function defaultVault() {
   return { folders: DEFAULT_FOLDERS.map((name) => ({ id: uid(), name })), items: [] };
 }
 
-/* ---- Local-only storage (used when cloud is not configured) ---- */
-function loadVaultLocal() {
+// Links live inside notes now (paste the URL in a note with a small
+// description below it). Migrate existing data without losing anything:
+// every old link item becomes a note (title kept, URL + any description
+// in the body), items in a "Links" folder move to the Notes folder,
+// and the Links folder itself is removed. Returns true if changed.
+function normalizeVault(v) {
+  if (!v || !Array.isArray(v.folders) || !Array.isArray(v.items)) return false;
+  let changed = false;
+  for (const item of v.items) {
+    if (item.type === "link") {
+      const parts = [item.url || "", item.body || item.description || ""].filter(Boolean);
+      item.type = "note";
+      item.body = parts.join("\n\n");
+      if (!item.title) item.title = item.url || "Link";
+      delete item.url;
+      changed = true;
+    }
+  }
+  const linksFolder = v.folders.find((f) => f.name === "Links");
+  if (linksFolder) {
+    const notesFolder = v.folders.find((f) => f.name === "Notes" && f.id !== linksFolder.id);
+    const target = notesFolder || v.folders.find((f) => f.id !== linksFolder.id);
+    if (target) {
+      for (const item of v.items) if (item.folderId === linksFolder.id) item.folderId = target.id;
+      v.folders = v.folders.filter((f) => f.id !== linksFolder.id);
+    } else {
+      linksFolder.name = "Notes"; // only folder left — keep it, renamed
+    }
+    changed = true;
+  }
+  return changed;
+}
+// Render note text with pasted URLs as clickable links (escaped first).
+function linkify(text) {
+  return esc(text).replace(/https?:\/\/[^\s<]+/g, (u) => {
+    const clean = u.replace(/[).,;!?]+$/, "");
+    const tail = u.slice(clean.length);
+    return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>${tail}`;
+  }).replace(/\n/g, "<br>");
+}
+
+/* ---- Local-only storage (used when cloud is not configured) ----
+   Stored ONLY as an encrypted envelope. The envelope itself is the
+   verifier: a wrong key fails decryption and never opens the vault.
+   First setup on a device with no stored envelope creates one with
+   the entered key (there is nothing yet to verify against). */
+async function encryptEnvelopeWithSessionKey(saltB64, value) {
+  const { iv, ct } = await window.A4Crypto.encryptBytes(
+    encKey, window.A4Crypto.utf8encode(JSON.stringify(value)));
+  return JSON.stringify({ v: 1, salt: saltB64, iv, ct });
+}
+function decryptFailedError() {
+  const err = new Error("Wrong key. Try again.");
+  err.code = "decrypt-failed";
+  return err;
+}
+async function loadVaultLocal(enteredKey) {
+  const enc = localStorage.getItem(VAULT_LOCAL_ENC_KEY);
+  if (enc) {
+    let decoded;
+    try { decoded = await window.A4Crypto.decryptJson(enteredKey, enc); }
+    catch { throw decryptFailedError(); }
+    localSaltB64 = decoded.saltB64;
+    encKey = await window.A4Crypto.deriveKey(enteredKey, window.A4Crypto.b64decode(localSaltB64));
+    return decoded.value;
+  }
+  // Legacy plaintext from the old local-only build: migrate it into an
+  // encrypted envelope under the entered key and remove the plaintext.
+  let legacy = null;
   try {
     const raw = localStorage.getItem(VAULT_KEY);
-    if (raw) { const v = JSON.parse(raw); if (v && Array.isArray(v.folders) && Array.isArray(v.items)) return v; }
+    if (raw) { const v = JSON.parse(raw); if (v && Array.isArray(v.folders) && Array.isArray(v.items)) legacy = v; }
   } catch { /* corrupted storage — start fresh */ }
-  return defaultVault();
+  const saltBytes = window.A4Crypto.randomBytes(16);
+  localSaltB64 = window.A4Crypto.b64encode(saltBytes);
+  encKey = await window.A4Crypto.deriveKey(enteredKey, saltBytes);
+  const fresh = legacy || defaultVault();
+  try {
+    localStorage.setItem(VAULT_LOCAL_ENC_KEY, await encryptEnvelopeWithSessionKey(localSaltB64, fresh));
+    if (legacy) localStorage.removeItem(VAULT_KEY);
+  } catch { /* storage unavailable — vault still opens for this session */ }
+  return fresh;
 }
-function saveVaultLocal() {
-  try { localStorage.setItem(VAULT_KEY, JSON.stringify(vault)); }
+async function saveVaultLocal() {
+  if (!encKey || !localSaltB64) return;
+  try { localStorage.setItem(VAULT_LOCAL_ENC_KEY, await encryptEnvelopeWithSessionKey(localSaltB64, vault)); }
   catch { toast("Storage full — item may not have saved"); }
 }
 
@@ -290,26 +459,42 @@ function setVaultMode() {
 //   "decrypt-failed" — the cloud vault was encrypted with a different key
 //   "unreachable"    — no connection and no usable offline copy
 async function loadVaultCloud(enteredKey) {
-  const row = await window.OxomicCloud.fetchVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const row = await window.A4Cloud.fetchVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY);
   if (!row) {
+    // No cloud row. If this device holds an encrypted offline copy, the
+    // entered key must decrypt THAT first — a wrong key must never
+    // create/replace the vault. Only a truly fresh setup (no row and
+    // no local copy anywhere) creates the row with the entered key.
+    const cached = (() => { try { return localStorage.getItem(VAULT_CACHE_KEY); } catch { return null; } })();
+    if (cached) {
+      let decoded;
+      try { decoded = await window.A4Crypto.decryptJson(enteredKey, cached); }
+      catch { throw decryptFailedError(); }
+      cloudSaltB64 = decoded.saltB64;
+      encKey = await window.A4Crypto.deriveKey(enteredKey, window.A4Crypto.b64decode(cloudSaltB64));
+      const envelope = await encryptEnvelopeWithSessionKey(cloudSaltB64, decoded.value);
+      await window.A4Cloud.saveVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY, cloudSaltB64, envelope);
+      cloudOffline = false;
+      return decoded.value;
+    }
     // First cloud use: create the vault row with a fresh random salt.
-    const saltBytes = window.OxomicCrypto.randomBytes(16);
-    cloudSaltB64 = window.OxomicCrypto.b64encode(saltBytes);
-    encKey = await window.OxomicCrypto.deriveKey(enteredKey, saltBytes);
+    const saltBytes = window.A4Crypto.randomBytes(16);
+    cloudSaltB64 = window.A4Crypto.b64encode(saltBytes);
+    encKey = await window.A4Crypto.deriveKey(enteredKey, saltBytes);
     const fresh = defaultVault();
-    const envelope = await window.OxomicCrypto.encryptJson(enteredKey, cloudSaltB64, fresh);
-    await window.OxomicCloud.saveVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY, cloudSaltB64, envelope);
+    const envelope = await window.A4Crypto.encryptJson(enteredKey, cloudSaltB64, fresh);
+    await window.A4Cloud.saveVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY, cloudSaltB64, envelope);
     try { localStorage.setItem(VAULT_CACHE_KEY, envelope); } catch { /* cache is best-effort */ }
     cloudOffline = false;
     return fresh;
   }
   cloudSaltB64 = row.salt;
-  encKey = await window.OxomicCrypto.deriveKey(enteredKey, window.OxomicCrypto.b64decode(row.salt));
+  encKey = await window.A4Crypto.deriveKey(enteredKey, window.A4Crypto.b64decode(row.salt));
   let decoded;
   try {
-    decoded = await window.OxomicCrypto.decryptJson(enteredKey, row.ciphertext);
+    decoded = await window.A4Crypto.decryptJson(enteredKey, row.ciphertext);
   } catch (e) {
-    const err = new Error("This cloud vault was encrypted with a different vault key and cannot be opened with this one.");
+    const err = new Error("Wrong key. Try again.");
     err.code = "decrypt-failed";
     throw err;
   }
@@ -322,8 +507,7 @@ async function loadVaultCloud(enteredKey) {
 // cloud cannot be reached. Returns the vault object or throws.
 async function loadVaultForSession(enteredKey) {
   if (!CLOUD_CONFIGURED) {
-    encKey = null;
-    return loadVaultLocal();
+    return loadVaultLocal(enteredKey);
   }
   try {
     return await loadVaultCloud(enteredKey);
@@ -333,9 +517,9 @@ async function loadVaultForSession(enteredKey) {
     try {
       const cached = localStorage.getItem(VAULT_CACHE_KEY);
       if (cached) {
-        const decoded = await window.OxomicCrypto.decryptJson(enteredKey, cached);
+        const decoded = await window.A4Crypto.decryptJson(enteredKey, cached);
         cloudSaltB64 = decoded.saltB64;
-        encKey = await window.OxomicCrypto.deriveKey(enteredKey, window.OxomicCrypto.b64decode(decoded.saltB64));
+        encKey = await window.A4Crypto.deriveKey(enteredKey, window.A4Crypto.b64decode(decoded.saltB64));
         cloudOffline = true;
         return decoded.value;
       }
@@ -354,7 +538,7 @@ async function saveVault() {
   if (cloudOffline) {
     // No connection: keep an encrypted copy locally and sync it later.
     try {
-      const envelope = await window.OxomicCrypto.encryptJson(DIVINE_KEY, cloudSaltB64, vault);
+      const envelope = await encryptEnvelopeWithSessionKey(cloudSaltB64, vault);
       localStorage.setItem(VAULT_CACHE_KEY, envelope);
       localStorage.setItem(VAULT_PENDING_KEY, "1");
       cloudPending = true;
@@ -362,8 +546,8 @@ async function saveVault() {
     return;
   }
   try {
-    const envelope = await window.OxomicCrypto.encryptJson(DIVINE_KEY, cloudSaltB64, vault);
-    await window.OxomicCloud.saveVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY, cloudSaltB64, envelope);
+    const envelope = await encryptEnvelopeWithSessionKey(cloudSaltB64, vault);
+    await window.A4Cloud.saveVaultRow(SUPABASE_URL, SUPABASE_ANON_KEY, cloudSaltB64, envelope);
     try {
       localStorage.setItem(VAULT_CACHE_KEY, envelope);
       localStorage.removeItem(VAULT_PENDING_KEY);
@@ -386,47 +570,33 @@ async function flushPendingSync() {
 
 function folderItems(fid) { return vault.items.filter((i) => i.folderId === fid); }
 function sortItems(list) {
-  const l = [...list];
-  if (vaultSort === "oldest") l.sort((a, b) => a.createdAt - b.createdAt);
-  else if (vaultSort === "name") l.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
-  else l.sort((a, b) => b.createdAt - a.createdAt);
-  return l;
+  // Pinned items first (so they stay easy to reach without a filter
+  // row), then newest first.
+  return [...list].sort((a, b) =>
+    (Number(!!b.pinned) - Number(!!a.pinned)) || (b.createdAt - a.createdAt));
 }
 function matchesVaultQuery(i) {
   const q = vaultQuery.trim().toLowerCase();
   if (!q) return true;
-  return ((i.title || "") + " " + (i.body || "") + " " + (i.url || "") + " " + (i.name || "") + " " + (i.phone || "") + " " + (i.email || "")).toLowerCase().includes(q);
-}
-function matchesVaultFilter(i) {
-  if (!vaultFilter) return true;
-  if (vaultFilter === "pinned") return !!i.pinned;
-  return i.type === vaultFilter;
+  return ((i.title || "") + " " + (i.body || "") + " " + (i.name || "") + " " + (i.phone || "") + " " + (i.email || "")).toLowerCase().includes(q);
 }
 
 async function openVault(enteredKey) {
   currentFolderId = null;
-  vaultFilter = null; vaultQuery = ""; vaultSort = "newest";
+  vaultQuery = "";
   $("#vaultSearch").value = "";
-  $("#vaultSort").value = "newest";
   $("#blogApp").classList.add("hidden");
   $("#vaultApp").classList.remove("hidden");
   $("#folderGrid").innerHTML = `<p class="empty">${CLOUD_CONFIGURED ? "Syncing your vault…" : "Opening your vault…"}</p>`;
   setVaultMode();
   window.scrollTo({ top: 0 });
-  try {
-    vault = await loadVaultForSession(enteredKey);
-    cloudPending = false;
-    await flushPendingSync();
-    setVaultMode();
-    renderVault();
-  } catch (e) {
-    // Back to the blog; show the reason in the key panel.
-    closeVault();
-    openKeyModal();
-    const err = $("#keyError");
-    err.classList.remove("hidden");
-    err.textContent = e && e.message ? e.message : "Could not open the vault.";
-  }
+  vault = await loadVaultForSession(enteredKey); // throws decrypt-failed / unreachable
+  const migrated = normalizeVault(vault);
+  cloudPending = false;
+  if (migrated) { try { await saveVault(); } catch { /* will retry on next save */ } }
+  await flushPendingSync();
+  setVaultMode();
+  renderVault();
 }
 
 function clearBlobUrls() {
@@ -435,7 +605,7 @@ function clearBlobUrls() {
 }
 function closeVault() {
   // Forget everything in memory — the key, the vault, decrypted files.
-  vault = null; encKey = null; cloudSaltB64 = null; cloudOffline = false; cloudPending = false;
+  vault = null; encKey = null; cloudSaltB64 = null; localSaltB64 = null; cloudOffline = false; cloudPending = false;
   clearBlobUrls();
   $("#vaultApp").classList.add("hidden");
   $("#blogApp").classList.remove("hidden");
@@ -451,8 +621,8 @@ async function getFileBytes(item) {
     return new Uint8Array(await res.arrayBuffer());
   }
   if (!item.storagePath || !item.iv || !encKey) throw new Error("File is not available");
-  const buf = await window.OxomicCloud.downloadFile(SUPABASE_URL, SUPABASE_ANON_KEY, item.storagePath);
-  return window.OxomicCrypto.decryptFileBytes(encKey, item.iv, window.OxomicCrypto.b64encode(new Uint8Array(buf)));
+  const buf = await window.A4Cloud.downloadFile(SUPABASE_URL, SUPABASE_ANON_KEY, item.storagePath);
+  return window.A4Crypto.decryptFileBytes(encKey, item.iv, window.A4Crypto.b64encode(new Uint8Array(buf)));
 }
 
 // Object URL for a decrypted file/photo, cached per item.
@@ -471,7 +641,7 @@ function itemThumb(i) {
     // Cloud photo: decrypted lazily by hydrateThumbs() after render.
     return `<span class="thumb thumb-icon" data-thumb="${esc(i.id)}">🖼️</span>`;
   }
-  const icon = { note: "📝", link: "🔗", contact: "👤", file: "📄", photo: "🖼️" }[i.type] || "📄";
+  const icon = { note: "📝", contact: "👤", file: "📄", photo: "🖼️" }[i.type] || "📄";
   return `<span class="thumb thumb-icon">${icon}</span>`;
 }
 // Fill in cloud photo thumbnails (decrypt on demand, then swap the icon).
@@ -490,7 +660,6 @@ async function hydrateThumbs(root) {
 }
 function itemSubtitle(i) {
   if (i.type === "note") return (i.body || "").slice(0, 60);
-  if (i.type === "link") return i.url || "";
   if (i.type === "contact") return [i.phone, i.email].filter(Boolean).join(" · ");
   if (i.type === "file" || i.type === "photo") return i.fileName || i.mime || "";
   return "";
@@ -499,9 +668,8 @@ function itemSubtitle(i) {
 function renderVault() {
   setVaultMode();
   // Filter chips
-  $$("#vaultFilters .chip").forEach((b) => b.classList.toggle("active", vaultFilter === b.dataset.filter));
   const home = $("#vaultHome"), folderView = $("#folderView");
-  const searching = vaultQuery.trim() !== "" || vaultFilter;
+  const searching = vaultQuery.trim() !== "";
   if (currentFolderId && !searching) {
     home.classList.add("hidden"); folderView.classList.remove("hidden");
     renderFolderView();
@@ -524,6 +692,7 @@ function renderVault() {
   $$("#folderGrid .folder-card").forEach((c) => c.addEventListener("click", (e) => {
     if (e.target.closest("[data-move]")) return;
     currentFolderId = c.dataset.id;
+    pushHist({ level: "folder", id: currentFolderId });
     renderVault();
   }));
   $$("#folderGrid [data-move]").forEach((b) => b.addEventListener("click", (e) => {
@@ -537,7 +706,7 @@ function renderVault() {
   // Search / filter results across folders
   const results = $("#vaultResults");
   if (searching) {
-    const list = sortItems(vault.items.filter((i) => matchesVaultQuery(i) && matchesVaultFilter(i)));
+    const list = sortItems(vault.items.filter(matchesVaultQuery));
     results.classList.remove("hidden");
     results.innerHTML = list.length
       ? `<h3 class="section-title">${list.length} result${list.length === 1 ? "" : "s"}</h3><div class="item-list">${list.map(itemRow).join("")}</div>`
@@ -561,7 +730,7 @@ function itemRow(i) {
   </div>`;
 }
 function bindItemRows(root) {
-  $$(".item-row", root).forEach((r) => r.addEventListener("click", () => openViewer(r.dataset.id)));
+  $$(".item-row", root).forEach((r) => r.addEventListener("click", () => { pushHist({ level: "viewer", id: r.dataset.id }); openViewer(r.dataset.id); }));
 }
 
 function renderFolderView() {
@@ -570,7 +739,7 @@ function renderFolderView() {
   $("#folderName").textContent = f.name;
   const list = sortItems(folderItems(f.id).filter(matchesVaultQuery));
   const box = $("#folderItems");
-  box.innerHTML = list.length ? list.map(itemRow).join("") : `<p class="empty">This folder is empty. Add a note, link, contact or file.</p>`;
+  box.innerHTML = list.length ? list.map(itemRow).join("") : `<p class="empty">This folder is empty. Add a note, contact or file.</p>`;
   bindItemRows(box);
   hydrateThumbs(box);
 }
@@ -580,6 +749,7 @@ let editingItemId = null;
 let pendingAddType = null;
 
 function openItemModal({ title, fieldsHtml, onSave }) {
+  pushHist({ level: "modal" });
   $("#itemModalTitle").textContent = title;
   $("#itemForm").innerHTML = fieldsHtml;
   $("#itemError").classList.add("hidden");
@@ -591,6 +761,7 @@ function openItemModal({ title, fieldsHtml, onSave }) {
     if (err) { const e = $("#itemError"); e.textContent = err; e.classList.remove("hidden"); return; }
     $("#itemModal").classList.add("hidden");
     saveVault(); renderVault();
+    goBack(); // pop the modal level; applies viewer/folder below
   };
 }
 function closeItemModal() { $("#itemModal").classList.add("hidden"); }
@@ -615,16 +786,6 @@ function startAdd(type) {
       toast("Note saved");
     },
   });
-  if (type === "link") openItemModal({
-    title: "Add link",
-    fieldsHtml: field("Title", "fTitle") + field("URL", "fUrl", "", "url"),
-    onSave: () => {
-      const title = $("#fTitle").value.trim(), url = $("#fUrl").value.trim();
-      if (!url) return "Paste a URL first.";
-      vault.items.push({ id: uid(), folderId: currentFolderId, type: "link", title: title || url, url, pinned: false, createdAt: Date.now() });
-      toast("Link saved");
-    },
-  });
   if (type === "contact") openItemModal({
     title: "Add contact",
     fieldsHtml: field("Name", "fName") + field("Phone", "fPhone", "", "tel") + field("Email", "fEmail", "", "email"),
@@ -643,11 +804,6 @@ function startEdit(item) {
     title: "Edit note",
     fieldsHtml: field("Title", "fTitle", item.title) + field("Note", "fBody", item.body, "textarea"),
     onSave: () => { item.title = $("#fTitle").value.trim(); item.body = $("#fBody").value.trim(); toast("Note updated"); },
-  });
-  if (item.type === "link") openItemModal({
-    title: "Edit link",
-    fieldsHtml: field("Title", "fTitle", item.title) + field("URL", "fUrl", item.url, "url"),
-    onSave: () => { item.title = $("#fTitle").value.trim() || $("#fUrl").value.trim(); item.url = $("#fUrl").value.trim(); toast("Link updated"); },
   });
   if (item.type === "contact") openItemModal({
     title: "Edit contact",
@@ -671,11 +827,11 @@ async function handleFileUpload(file) {
     try {
       toast("Encrypting & uploading…");
       const buf = new Uint8Array(await file.arrayBuffer());
-      const enc = await window.OxomicCrypto.encryptFileBytes(encKey, buf);
+      const enc = await window.A4Crypto.encryptFileBytes(encKey, buf);
       const storagePath = "files/" + itemId;
-      await window.OxomicCloud.uploadFile(
+      await window.A4Cloud.uploadFile(
         SUPABASE_URL, SUPABASE_ANON_KEY, storagePath,
-        window.OxomicCrypto.b64decode(enc.ct), "application/octet-stream"
+        window.A4Crypto.b64decode(enc.ct), "application/octet-stream"
       );
       vault.items.push({
         id: itemId, folderId: currentFolderId,
@@ -725,7 +881,6 @@ async function downloadItem(item) {
   }
   let blob, name;
   if (item.type === "note") { blob = new Blob([`${item.title || ""}\n\n${item.body || ""}`], { type: "text/plain" }); name = `${(item.title || "note").replace(/[^\w-]+/g, "_")}.txt`; }
-  else if (item.type === "link") { blob = new Blob([`${item.title || ""}\n${item.url || ""}`], { type: "text/plain" }); name = `${(item.title || "link").replace(/[^\w-]+/g, "_")}.txt`; }
   else if (item.type === "contact") { blob = new Blob([`BEGIN:VCARD\nVERSION:3.0\nFN:${item.name || ""}\nTEL:${item.phone || ""}\nEMAIL:${item.email || ""}\nEND:VCARD`], { type: "text/vcard" }); name = `${(item.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`; }
   else return;
   downloadBlob(blob, name);
@@ -751,8 +906,7 @@ async function openViewer(id) {
     } else if (item.type === "file" && (item.mime || "").includes("pdf")) {
       const url = await blobUrlFor(item);
       inner = `<embed class="viewer-pdf" src="${esc(url)}" type="application/pdf">`;
-    } else if (item.type === "note") inner = `<h3>${esc(item.title || "(untitled)")}</h3><p class="viewer-text">${esc(item.body || "")}</p>`;
-    else if (item.type === "link") inner = `<h3>${esc(item.title || "")}</h3><p><a href="${esc(item.url || "#")}" target="_blank" rel="noopener">${esc(item.url || "")}</a></p>`;
+    } else if (item.type === "note") inner = `<h3>${esc(item.title || "(untitled)")}</h3><p class="viewer-text">${linkify(item.body || "")}</p>`;
     else if (item.type === "contact") inner = `<h3>${esc(item.name || "")}</h3><p class="viewer-text">Phone: ${esc(item.phone || "—")}<br>Email: ${esc(item.email || "—")}</p>`;
     else if (item.type === "file") inner = `<h3>${esc(item.title || item.fileName || "")}</h3><p class="viewer-text">${esc(item.fileName || "")} (${esc(item.mime || "")})</p>`;
   } catch {
@@ -763,15 +917,9 @@ async function openViewer(id) {
 function closeViewer() { $("#viewer").classList.add("hidden"); viewingItemId = null; }
 
 function initVault() {
-  $("#vaultLogout").addEventListener("click", closeVault);
+  $("#vaultLogout").addEventListener("click", () => { unwindToHome(); closeVault(); });
   $("#vaultSearch").addEventListener("input", (e) => { vaultQuery = e.target.value; if (!currentFolderId) renderVault(); else renderFolderView(); });
-  $$("#vaultFilters .chip").forEach((b) => b.addEventListener("click", () => {
-    vaultFilter = vaultFilter === b.dataset.filter ? null : b.dataset.filter;
-    if (currentFolderId && vaultFilter) currentFolderId = null;
-    renderVault();
-  }));
-  $("#vaultSort").addEventListener("change", (e) => { vaultSort = e.target.value; renderVault(); });
-  $("#folderBack").addEventListener("click", () => { currentFolderId = null; renderVault(); });
+  $("#folderBack").addEventListener("click", () => { if (!goBack()) { currentFolderId = null; renderVault(); } });
   $("#folderRename").addEventListener("click", () => {
     const f = vault.folders.find((x) => x.id === currentFolderId);
     if (!f) return;
@@ -791,8 +939,8 @@ function initVault() {
     e.target.value = "";
     handleFileUpload(file);
   });
-  $("#itemCancel").addEventListener("click", closeItemModal);
-  $("#viewerClose").addEventListener("click", closeViewer);
+  $("#itemCancel").addEventListener("click", () => { if (!goBack()) closeItemModal(); });
+  $("#viewerClose").addEventListener("click", () => { if (!goBack()) closeViewer(); });
   $("#viewerPin").addEventListener("click", () => {
     const item = vault.items.find((i) => i.id === viewingItemId);
     if (!item) return;
@@ -809,13 +957,14 @@ function initVault() {
     const item = vault.items.find((i) => i.id === viewingItemId);
     if (item) downloadItem(item);
   });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeViewer(); closeKeyModal(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !goBack()) { closeViewer(); closeKeyModal(); } });
 }
 
 /* ================= Boot ================= */
 document.addEventListener("DOMContentLoaded", () => {
-  if (window.__oxomicBooted) return;
-  window.__oxomicBooted = true;
+  if (window.__a4Booted) return;
+  window.__a4Booted = true;
+  initHistory();
   initBlog();
   initTitleTrigger();
   initKeyModal();

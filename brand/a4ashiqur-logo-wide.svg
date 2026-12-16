@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 96" role="img" aria-label="a4ashiqur">
+  <rect x="4" y="8" width="80" height="80" rx="18" fill="#101317" stroke="#2c3540" stroke-width="2"/>
+  <path d="M22 72 L41 27 L60 72" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31 57 H51" stroke="#7f95ab" stroke-width="6" stroke-linecap="round"/>
+  <text x="58" y="40" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#7f95ab">4</text>
+  <text x="104" y="62" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="800" letter-spacing="3" fill="#ffffff">A<tspan fill="#7f95ab">4</tspan>ASHIQUR</text>
+</svg>

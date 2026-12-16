@@ -1,10 +1,10 @@
-/* Oxomic — mobile-first blog + hidden vault.
+/* a4ashiqur — mobile-first news site + private area.
    Synced with the Muse demo (v12–v15):
    - Public site: permanent dark theme, original neutral dark colours.
      Page #0b0d10, surface #14171c, text #f3f4f6, dim #a9b0ba,
      border #272d35, accent muted slate-blue #7f95ab.
      No light mode, no system-theme switching (color-scheme: dark).
-   - Header/footer OXOMIC panel: #101317, border rgba(39,45,53,0.35),
+   - Header/footer A4ASHIQUR panel: #101317, border rgba(39,45,53,0.35),
      soft shadow — only faintly visible against the page, soft-blended.
    - Private vault: its OWN blue-blue scope (dark blue-black + blue
      accents), deliberately NOT matched to the public site colours.
@@ -52,7 +52,7 @@ body {
   top: 0;
   z-index: 20;
 }
-/* Soft-blended panel behind the OXOMIC wordmark (header + footer). */
+/* Soft-blended panel behind the A4ASHIQUR wordmark (header + footer). */
 .masthead {
   background: var(--masthead-bg);
   border: 1px solid rgba(39, 45, 53, 0.35);
@@ -67,9 +67,13 @@ body {
   font-size: 30px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   color: #ffffff;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -463,3 +467,11 @@ body {
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
   max-width: 90vw; text-align: center;
 }
+
+/* Brand logo (header + footer) */
+.brand-mark { width: 40px; height: 40px; flex: 0 0 auto; display: block; }
+.brand-word { white-space: nowrap; }
+.brand-4 { color: var(--accent); }
+.footer-logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
+.footer-logo .brand-mark { width: 30px; height: 30px; }
+@media (max-width: 380px) { .site-title { font-size: 24px; letter-spacing: 0.1em; } .brand-mark { width: 34px; height: 34px; } }

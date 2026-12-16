@@ -5,36 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0d10">
-<meta name="description" content="Oxomic — world news, finance, markets, crypto and business, in one place.">
-<link rel="canonical" href="https://oxomic.vercel.app/">
+<meta name="description" content="a4ashiqur — daily news, forex, finance and research by Ashiqur.">
+<link rel="canonical" href="https://a4ashiqur.vercel.app/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Oxomic">
-<meta property="og:title" content="Oxomic — World & Finance News">
-<meta property="og:description" content="Oxomic — world news, finance, markets, crypto and business, in one place.">
-<meta property="og:url" content="https://oxomic.vercel.app/">
-<meta property="og:image" content="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80">
+<meta property="og:site_name" content="a4ashiqur">
+<meta property="og:title" content="a4ashiqur — Daily News, Forex, Finance & Research">
+<meta property="og:description" content="a4ashiqur — daily news, forex, finance and research by Ashiqur.">
+<meta property="og:url" content="https://a4ashiqur.vercel.app/">
+<meta property="og:image" content="https://a4ashiqur.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Oxomic — World & Finance News">
-<meta name="twitter:description" content="Oxomic — world news, finance, markets, crypto and business, in one place.">
-<meta name="twitter:image" content="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&q=80">
+<meta name="twitter:title" content="a4ashiqur — Daily News, Forex, Finance & Research">
+<meta name="twitter:description" content="a4ashiqur — daily news, forex, finance and research by Ashiqur.">
+<meta name="twitter:image" content="https://a4ashiqur.vercel.app/og-image.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "Oxomic",
-  "url": "https://oxomic.vercel.app/",
-  "description": "Oxomic — world news, finance, markets, crypto and business, in one place.",
+  "name": "a4ashiqur",
+  "alternateName": "A4ASHIQUR",
+  "author": { "@type": "Person", "name": "Ashiqur" },
+  "logo": "https://a4ashiqur.vercel.app/logo.svg",
+  "url": "https://a4ashiqur.vercel.app/",
+  "description": "a4ashiqur — daily news, forex, finance and research by Ashiqur.",
   "inLanguage": "en"
 }
 </script>
-<title>Oxomic — World & Finance News</title>
+<title>a4ashiqur — Daily News, Forex, Finance & Research</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="apple-touch-icon" href="./og-image.png">
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
 <div id="blogApp">
   <header class="site-header">
     <div class="masthead">
-      <h1 id="siteTitle" class="site-title" title="Oxomic">Oxomic</h1>
+      <h1 id="siteTitle" class="site-title" title="a4ashiqur" aria-label="a4ashiqur"><img class="brand-mark" src="./logo.svg" alt="" width="40" height="40"><span class="brand-word">A<span class="brand-4">4</span>ASHIQUR</span></h1>
     </div>
     <div class="search-row">
       <span class="search-icon" aria-hidden="true">&#128269;</span>
@@ -53,9 +60,9 @@
   <main id="view" class="view"></main>
 
   <footer class="site-footer">
-    <div class="masthead footer-logo">Oxomic</div>
-    <p>Oxomic — world, finance, markets, crypto &amp; business.</p>
-    <p class="tiny">Independent blog. Stories are general news summaries for reading.</p>
+    <div class="masthead footer-logo"><img class="brand-mark" src="./logo.svg" alt="" width="40" height="40"><span class="brand-word">A<span class="brand-4">4</span>ASHIQUR</span></div>
+    <p>a4ashiqur — daily news, forex, finance &amp; research by Ashiqur.</p>
+    <p class="tiny">Independent news and research site. Stories are general news summaries for reading, not financial advice.</p>
   </footer>
 </div>
 
@@ -78,7 +85,7 @@
 <div id="vaultApp" class="vault hidden" aria-label="Private vault">
   <header class="vault-header">
     <div>
-      <h2 class="vault-title">Oxomic Vault</h2>
+      <h2 class="vault-title">a4ashiqur Vault</h2>
       <p class="vault-sub">Private storage — only you can see this.</p>
       <p id="vaultMode" class="vault-mode"></p>
     </div>
@@ -87,19 +94,6 @@
   <p id="vaultOffline" class="vault-offline hidden">You are offline — showing your last synced copy. Changes will sync when you are back online.</p>
   <div class="vault-body">
     <input id="vaultSearch" type="search" placeholder="Search vault..." autocomplete="off" aria-label="Search vault">
-    <div class="vault-filters" id="vaultFilters">
-      <button type="button" data-filter="pinned" class="chip">Pinned</button>
-      <button type="button" data-filter="note" class="chip">Notes</button>
-      <button type="button" data-filter="link" class="chip">Links</button>
-      <button type="button" data-filter="contact" class="chip">Contacts</button>
-      <button type="button" data-filter="file" class="chip">Files</button>
-      <button type="button" data-filter="photo" class="chip">Photos</button>
-      <select id="vaultSort" class="sort-select" aria-label="Sort">
-        <option value="newest">Sort: Newest</option>
-        <option value="oldest">Sort: Oldest</option>
-        <option value="name">Sort: Name A–Z</option>
-      </select>
-    </div>
 
     <div id="vaultHome">
       <div id="folderGrid" class="folder-grid"></div>
@@ -113,7 +107,6 @@
         <button id="folderRename" type="button" class="icon-btn" title="Rename folder">&#9998;</button>
         <div class="folder-actions">
           <button type="button" data-add="note" class="btn-small">+ Note</button>
-          <button type="button" data-add="link" class="btn-small">+ Link</button>
           <button type="button" data-add="contact" class="btn-small">+ Contact</button>
           <button type="button" data-add="file" class="btn-small">+ Upload</button>
         </div>

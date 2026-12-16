@@ -1,4 +1,4 @@
-// Oxomic — demo blog articles (general world & finance news).
+// a4ashiqur — demo news articles (general world & finance news).
 // Photos are topic-matching Unsplash images with a picsum fallback.
 window.ARTICLES = [
   {

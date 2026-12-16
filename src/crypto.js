@@ -1,20 +1,17 @@
-// Oxomic crypto helpers — client-side encryption for the cloud vault.
+// a4ashiqur crypto helpers — client-side encryption for private data.
 //
-// SECURITY MODEL (read this before changing anything):
-// - The vault key is the ONLY credential. It is never stored in this repo;
-//   it is injected at build time from VITE_DIVINE_KEY (see build.mjs).
-// - Everything the vault uploads to the cloud is encrypted BEFORE it leaves
-//   the browser: AES-256-GCM with a key derived from the vault key via
-//   PBKDF2-SHA256 (210,000 iterations). The cloud (Supabase) only ever sees
-//   ciphertext, a random salt and random IVs — never plaintext, never the key.
-// - The Supabase anon key is public by design (it ships in the built JS).
-//   Anyone who finds it can read the ciphertext rows, but cannot decrypt
-//   them without the vault key. This is the whole point of this layer.
-// - Honest limitation: the vault key itself is baked into the built JS at
-//   build time (the existing unlock model), so someone who downloads the
-//   built site can recover it. Client-side encryption protects the vault
-//   content from the cloud provider and from anon-key leakage; it does not
-//   add security against someone who already has the built site.
+// SECURITY MODEL:
+// - No unlock key is shipped in this code or the built site. The key
+//   exists only in the owner's memory and, briefly, in browser memory
+//   after entry. Unlock is validated by decrypting existing data.
+// - Everything uploaded is encrypted BEFORE it leaves the browser:
+//   AES-256-GCM, key derived via PBKDF2-SHA256 (210,000 iterations).
+//   The cloud only ever sees ciphertext, a random salt and random IVs.
+// - The Supabase publishable/anon key is public by design (it ships in
+//   the built JS). Anyone who finds it can read ciphertext rows, but
+//   cannot decrypt them without the unlock key.
+// - Envelope format {v:1,salt,iv,ct} is unchanged from the first cloud
+//   build, so existing encrypted data still opens with the same key.
 //
 // Works in the browser (window.crypto.subtle) and in Node (webcrypto).
 (function (root) {
@@ -151,9 +148,9 @@
   }
 
   const api = {
-    b64encode, b64decode, randomBytes, deriveKey,
+    b64encode, b64decode, randomBytes, deriveKey, utf8encode, utf8decode,
     encryptBytes, decryptBytes, encryptJson, decryptJson,
     encryptFileBytes, decryptFileBytes,
   };
-  if (root) root.OxomicCrypto = api;
+  if (root) root.A4Crypto = api;
 })(typeof window !== "undefined" ? window : globalThis);

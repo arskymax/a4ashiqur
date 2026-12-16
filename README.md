@@ -1,18 +1,25 @@
-# Oxomic
+# a4ashiqur
 
-Oxomic is a mobile-first world & finance blog — world news, finance, stock market, crypto and business stories in one place.
+**a4ashiqur** is an independent news and research site by Ashiqur —
+daily news, forex, finance, markets, crypto, business and world stories
+in one place.
 
-Read it live: **https://oxomic.vercel.app**
+Read it live: **https://a4ashiqur.vercel.app**
+
+![a4ashiqur logo](brand/a4ashiqur-logo-wide.svg)
 
 ## What it is
 
-A fast, mobile-first blog with:
+A fast, mobile-first news site with:
 
-- Six readable stories across world, finance, stock market, crypto and business
+- Readable stories across world, finance, forex, stock market, crypto and business
 - Search across all stories, plus category filters (All, Stock Market, World, Finance, Crypto, Business)
 - Clean article pages that always open from the top, with smooth scrolling
 - Social share buttons for X, Facebook, WhatsApp, Telegram and Instagram
 - A dark, app-like layout on mobile and a clean layout on desktop
+- Brand assets in [`brand/`](brand/) — logo (SVG + PNG), wide logo and social image
+
+Stories are general news summaries for reading, not financial advice.
 
 ## Run locally
 
@@ -23,16 +30,14 @@ npm run build
 npx serve dist   # or any static file server pointed at dist/
 ```
 
-Or preview the built output with any static file server pointed at `dist/`.
-
 ## Deploy on Vercel
 
 1. Import this repository into Vercel (Framework Preset: **Other**).
 2. Build Command: `npm run build` — Output Directory: `dist`
    (already set in `vercel.json`).
 3. Add the environment variables from `.env.example`, then deploy.
-4. The project name on Vercel should be `oxomic`, giving the live URL
-   `https://oxomic.vercel.app` — the URL the Social share buttons link to.
+4. The project name on Vercel is `a4ashiqur`, giving the live URL
+   `https://a4ashiqur.vercel.app` — the URL the Social share buttons link to.
 
 ## Notes
 
@@ -47,6 +52,6 @@ Or preview the built output with any static file server pointed at `dist/`.
 npm test
 ```
 
-The smoke test builds the site and checks: the blog renders (6 cards,
-6 category chips), search filters stories, article pages open from the
-top, and the social share links point at `oxomic.vercel.app`.
+The smoke test builds the site and checks: the news feed renders
+(6 cards, 6 category chips), search filters stories, article pages open
+from the top, and the social share links point at `a4ashiqur.vercel.app`.

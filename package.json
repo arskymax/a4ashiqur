@@ -1,9 +1,9 @@
 {
-  "description": "Oxomic — a mobile-first world & finance blog.",
+  "description": "a4ashiqur \u2014 daily news, forex, finance and research.",
   "devDependencies": {
     "jsdom": "^24.0.0"
   },
-  "name": "oxomic",
+  "name": "a4ashiqur",
   "private": true,
   "scripts": {
     "build": "node build.mjs",

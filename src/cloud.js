@@ -1,4 +1,4 @@
-// Oxomic cloud client — talks to Supabase over plain fetch (no SDK).
+// a4ashiqur cloud client — talks to Supabase over plain fetch (no SDK).
 // Uses PostgREST for the single encrypted vault row and the Storage API
 // for encrypted file blobs. Every value sent is already ciphertext; the
 // anon key is public by design and only authorises access to ciphertext.
@@ -103,5 +103,5 @@
   }
 
   const api = { fetchVaultRow, saveVaultRow, uploadFile, downloadFile, deleteFile, ping, ROW_ID, BUCKET };
-  if (root) root.OxomicCloud = api;
+  if (root) root.A4Cloud = api;
 })(typeof window !== "undefined" ? window : globalThis);

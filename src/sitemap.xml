@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Oxomic is a single-page blog: stories open inside the page and have
-       no separate URLs, so only the homepage is listed here. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/2006/sitemap">
+  <!-- a4ashiqur is a single-page news site: stories open inside the page
+       and have no separate URLs, so only the homepage is listed here. -->
   <url>
-    <loc>https://oxomic.vercel.app/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <loc>https://a4ashiqur.vercel.app/</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>

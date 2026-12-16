@@ -1,6 +1,6 @@
-// Verification tool: proves the Oxomic cloud layer works end-to-end
+// Verification tool: proves the a4ashiqur cloud layer works end-to-end
 // against a mock Supabase (REST + Storage) server.
-// Run: VITE_DIVINE_KEY=<throwaway> node scripts/cloud-mock-test.mjs
+// Run: node scripts/cloud-mock-test.mjs (throwaway key inside)
 // (builds the project with VITE_SUPABASE_URL=http://127.0.0.1:<port>)
 // This is NOT run by `npm test` — it is a manual verification aid.
 import { createServer } from "node:http";
@@ -12,9 +12,9 @@ import { webcrypto } from "node:crypto";
 import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
-const root = "/home/hatch/workspace/github-projects/oxomic";
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
-const testKey = process.env.VITE_DIVINE_KEY || "mock-cloud-test-key";
+const testKey = "mock-cloud-test-key";
 let failCount = 0;
 function fail(m) { console.error("[mock] FAIL: " + m); failCount++; }
 function ok(m) { console.log("[mock] ok: " + m); }
@@ -57,11 +57,12 @@ const base = `http://127.0.0.1:${port}`;
 console.log(`[mock] mock Supabase listening on ${base}`);
 
 // ---- Build the site pointed at the mock ----
-execSync(`VITE_DIVINE_KEY=${testKey} VITE_SUPABASE_URL=${base} VITE_SUPABASE_ANON_KEY=test-anon-key npm run build`, { cwd: root, stdio: "pipe" });
+execSync(`VITE_SUPABASE_URL=${base} VITE_SUPABASE_ANON_KEY=test-anon-key npm run build`, { cwd: root, stdio: "pipe" });
 ok("build with mock Supabase config succeeded");
 const appJs = readFileSync(join(dist, "app.js"), "utf8");
 if (appJs.includes("__SUPABASE_URL__") || appJs.includes("__SUPABASE_ANON_KEY__")) fail("supabase placeholders leaked into dist/app.js");
 if (!appJs.includes(base)) fail("built app.js does not contain the mock Supabase URL");
+if (appJs.includes(testKey) || /DIVINE/.test(appJs)) fail("unlock key baked into built app.js");
 
 // ---- Unit: cloud.js + crypto.js round-trip over real fetch ----
 const sandbox = {
@@ -72,7 +73,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 for (const f of ["crypto.js", "cloud.js"]) vm.runInContext(readFileSync(join(dist, f), "utf8"), sandbox);
-const C = sandbox.window.OxomicCrypto, Cloud = sandbox.window.OxomicCloud;
+const C = sandbox.window.A4Crypto, Cloud = sandbox.window.A4Cloud;
 
 const salt = C.b64encode(C.randomBytes(16));
 const key = await C.deriveKey(testKey, C.b64decode(salt));
@@ -100,7 +101,7 @@ ok("file blob round-trip via mock Storage (ciphertext only, no plaintext)");
 // ---- UI: full flow in jsdom against the mock ----
 async function bootDom() {
   const html = readFileSync(join(dist, "index.html"), "utf8");
-  const dom = new JSDOM(html, { url: "https://oxomic.vercel.app/", runScripts: "dangerously", pretendToBeVisual: true });
+  const dom = new JSDOM(html, { url: "https://a4ashiqur.vercel.app/", runScripts: "dangerously", pretendToBeVisual: true });
   const { window } = dom;
   window.scrollTo = () => {};
   window.fetch = globalThis.fetch; // jsdom has no fetch; give it Node's
@@ -124,17 +125,58 @@ async function unlock(doc, keyVal) {
   q("#keySubmit").click();
   for (let i = 0; i < 100; i++) {
     await new Promise((r) => setTimeout(r, 50));
-    if (doc.querySelectorAll("#folderGrid .folder-card").length === 10) return true;
+    if (doc.querySelectorAll("#folderGrid .folder-card").length === 9) return true;
     if (!q("#vaultApp").classList.contains("hidden") && q("#keyError") && !q("#keyError").classList.contains("hidden") && q("#keyModal").classList.contains("hidden") === false) return false;
   }
-  return doc.querySelectorAll("#folderGrid .folder-card").length === 10;
+  return doc.querySelectorAll("#folderGrid .folder-card").length === 9;
 }
 
-store.row = null; store.files.clear();
+// Existing-format cloud vault (as created by the old build): 10 folders
+// incl. Links, with an old-format link item inside the Links folder.
+{
+  const names = ["Personal Information","Photos","Documents","Notes","Links","Bookmarks","Contacts","Files","Finance","Ideas"];
+  const folders = names.map((name,i)=>({id:"f"+i,name}));
+  const existing = { folders, items: [
+    { id:"old1", folderId:"f4", type:"link", title:"Example site", url:"https://example.com/page", pinned:false, createdAt:1 },
+    { id:"old2", folderId:"f3", type:"note", title:"keep me", body:"still here https://example.org/x", pinned:false, createdAt:2 },
+  ]};
+  const salt2 = C.b64encode(C.randomBytes(16));
+  const env2 = await C.encryptJson(testKey, salt2, existing);
+  store.row = { id:"vault", salt:salt2, ciphertext:env2 };
+  store.files.clear();
+}
 {
   const { doc } = await bootDom();
   const q = (s) => doc.querySelector(s);
+  if (await unlock(doc, "totally-wrong-key")) fail("wrong key opened existing cloud vault");
+  ok("wrong key rejected against existing encrypted cloud vault");
   if (!await unlock(doc, testKey)) fail("cloud-mode unlock did not open the vault in jsdom");
+  const folderNames = [...doc.querySelectorAll("#folderGrid .folder-card-name")].map(e=>e.textContent);
+  if (folderNames.includes("Links")) fail("Links folder still present after migration");
+  if (folderNames.length !== 9) fail("expected 9 folders after migration, got "+folderNames.length);
+  ok("Links folder removed by migration, 9 folders remain");
+  // migrated link item is now a note in Notes, URL in body, clickable
+  const notesCard = [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Notes");
+  notesCard.click();
+  await new Promise((r) => setTimeout(r, 50));
+  const rows = [...doc.querySelectorAll("#folderItems .item-row")];
+  const migrated = rows.find(r=>r.textContent.includes("Example site"));
+  if (!migrated) fail("migrated link item not found as note in Notes folder");
+  migrated.click();
+  await new Promise((r) => setTimeout(r, 50));
+  const link = doc.querySelector('#viewerBody a[href="https://example.com/page"]');
+  if (!link) fail("migrated note URL is not a clickable link in viewer");
+  ok("old link item survives as readable note with clickable URL");
+  doc.querySelector("#viewerClose").click();
+  doc.querySelector("#folderBack").click();
+  await new Promise((r) => setTimeout(r, 50));
+  // persisted migration: cloud row now has no link items / Links folder
+  const persisted = await C.decryptJson(testKey, store.row.ciphertext);
+  if (persisted.value.items.some(i=>i.type==="link")) fail("link items still in persisted vault");
+  if (persisted.value.folders.some(f=>f.name==="Links")) fail("Links folder still in persisted vault");
+  const mig = persisted.value.items.find(i=>i.id==="old1");
+  if (!mig || mig.type!=="note" || !mig.body.includes("https://example.com/page")) fail("persisted migrated note wrong");
+  ok("migration persisted to cloud row (note with URL, no Links folder)");
   const mode = (q("#vaultMode") && q("#vaultMode").textContent) || "";
   if (!mode.includes("Cloud sync")) fail(`vault mode badge does not say Cloud sync: "${mode}"`);
   ok(`cloud-mode unlock works, badge: "${mode}"`);

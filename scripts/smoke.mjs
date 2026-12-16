@@ -1,8 +1,9 @@
-// Smoke test for the Oxomic build (dist/).
+// Smoke test for the a4ashiqur build (dist/).
 // Loads the built page in jsdom (scripts evaluated manually so no network
 // is needed), checks the blog renders, the 5-click trigger opens the key
-// panel, a wrong key is rejected, and the configured key opens the vault.
-// Uses a test key passed via env — the real vault key is never written here.
+// panel, a wrong key is rejected, and the correct key opens the vault.
+// No key is baked into the build: unlock is validated by decryption.
+// Uses a throwaway test key — the real key is never written here.
 //
 // Cloud honesty: when the build has no Supabase config (the usual local
 // run), the test must report "cloud not configured" and check the vault
@@ -35,19 +36,21 @@ if (cloudConfigured) {
 }
 const html = readFileSync(join(dist, "index.html"), "utf8");
 const appJs = readFileSync(join(dist, "app.js"), "utf8");
-if (appJs.includes("__DIVINE_KEY__")) fail("placeholder leaked into dist/app.js");
-if (!appJs.includes(testKey)) fail("build did not inject the configured key");
-ok("build injected the configured key into dist/app.js (placeholder gone)");
+if (/DIVINE|__[A-Z_]+__/.test(appJs)) fail("key placeholder/name leaked into dist/app.js");
+if (appJs.includes(testKey)) fail("test key is baked into dist/app.js — unlock key must never ship");
+ok("no unlock key baked into dist/app.js (validated by decryption only)");
 
 // Capture any page/script error — the final build must run with zero console errors.
 const pageErrors = [];
 const vc = new VirtualConsole();
 vc.on("jsdomError", (e) => pageErrors.push(String((e && e.message) || e)));
 vc.on("error", (...a) => pageErrors.push(a.map(String).join(" ")));
-const dom = new JSDOM(html, { url: "https://oxomic.vercel.app/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
+const dom = new JSDOM(html, { url: "https://a4ashiqur.vercel.app/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
 const { window } = dom;
 const doc = window.document;
 window.scrollTo = () => {}; // jsdom does not implement scrolling
+// jsdom has no WebCrypto subtle; real browsers do. Test-env only.
+Object.defineProperty(window, "crypto", { value: webcrypto, configurable: true, writable: true });
 for (const src of [readFileSync(join(dist, "articles.js"), "utf8"), readFileSync(join(dist, "crypto.js"), "utf8"), readFileSync(join(dist, "cloud.js"), "utf8"), appJs]) {
   const s = doc.createElement("script");
   s.textContent = src;
@@ -57,7 +60,10 @@ doc.dispatchEvent(new window.Event("DOMContentLoaded", { bubbles: true }));
 await new Promise((r) => setTimeout(r, 100));
 const q = (s) => doc.querySelector(s);
 
-if (!q("#siteTitle") || q("#siteTitle").textContent.trim() !== "Oxomic") fail("site title is not Oxomic");
+if (!q("#siteTitle") || q("#siteTitle").textContent.trim() !== "A4ASHIQUR") fail("site title is not A4ASHIQUR");
+if (!q("#siteTitle .brand-mark")) fail("logo mark missing from header");
+if (doc.querySelector('[data-add="link"]')) fail("Link add option still present");
+if (doc.querySelector('[data-filter="link"]')) fail("Links filter still present");
 if (!doc.querySelectorAll("#categoryChips .chip").length) fail("category chips did not render");
 if (!doc.querySelectorAll("#view .card").length) fail("no article cards rendered");
 ok(`blog renders (${doc.querySelectorAll("#view .card").length} article cards, ${doc.querySelectorAll("#categoryChips .chip").length} category chips)`);
@@ -72,29 +78,37 @@ for (let i = 0; i < 5; i++) q("#siteTitle").click();
 if (q("#keyModal").classList.contains("hidden")) fail("key panel did not open after 5 quick clicks");
 ok("5 quick clicks open the vault key panel");
 
-// Wrong key rejected
-q("#keyInput").value = "wrong-key";
-q("#keySubmit").click();
-if (q("#keyError").classList.contains("hidden")) fail("wrong key was not rejected");
-ok("wrong key rejected");
-
-// Correct key opens the vault (this dist was built with SMOKE_KEY).
-// openVault is async (it loads/syncs the vault first), so wait for the
-// folders to render before asserting on them.
-q("#keyInput").value = testKey;
-q("#keySubmit").click();
-if (q("#vaultApp").classList.contains("hidden")) fail("correct key did not open the vault");
-if (!q("#blogApp").classList.contains("hidden")) fail("blog still visible after vault opened");
-let foldersReady = false;
-for (let i = 0; i < 60; i++) {
-  await new Promise((r) => setTimeout(r, 50));
-  if (doc.querySelectorAll("#folderGrid .folder-card").length === 10) { foldersReady = true; break; }
-  if (q("#vaultApp").classList.contains("hidden")) break; // open failed (error path)
+// First unlock on a fresh device sets up the encrypted vault with the
+// entered key; after that, only that key decrypts it.
+async function tryUnlock(keyVal) {
+  for (let i = 0; i < 5; i++) q("#siteTitle").click();
+  q("#keyInput").value = keyVal;
+  q("#keySubmit").click();
+  for (let i = 0; i < 80; i++) {
+    await new Promise((r) => setTimeout(r, 50));
+    if (doc.querySelectorAll("#folderGrid .folder-card").length) return true;
+    if (!q("#keyModal").classList.contains("hidden") && !q("#keyError").classList.contains("hidden")) return false;
+  }
+  return false;
 }
-if (!foldersReady) fail("vault did not render 10 folders after unlock");
+if (!await tryUnlock(testKey)) fail("first setup unlock did not open the vault");
+ok("first setup unlock opens the vault (encrypted envelope created)");
+q("#vaultLogout").click();
+if (!q("#vaultApp").classList.contains("hidden")) fail("vault still visible after logout");
+
+// Wrong key rejected (decryption failure, counted)
+if (await tryUnlock("wrong-key")) fail("wrong key opened the vault");
+if (!q("#keyError").textContent.includes("Wrong key")) fail("wrong key did not show Wrong key message");
+if (!q("#keyAttempts").textContent.includes("1 / 5")) fail("wrong attempt not counted");
+ok("wrong key rejected with attempt count");
+
+// Correct key opens the vault again.
+if (!await tryUnlock(testKey)) fail("correct key did not reopen the vault");
+if (!q("#blogApp").classList.contains("hidden")) fail("blog still visible after vault opened");
 const folders = doc.querySelectorAll("#folderGrid .folder-card");
-if (folders.length !== 10) fail(`expected 10 folders, found ${folders.length}`);
-ok(`vault opens with 10 folders (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
+if (folders.length !== 9) fail(`expected 9 folders (no Links folder), found ${folders.length}`);
+if ([...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Links")) fail("Links folder still present");
+ok(`vault opens with 9 folders, no Links folder (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
 
 // The vault must report its storage mode honestly.
 const modeText = (q("#vaultMode") && q("#vaultMode").textContent) || "";
@@ -149,13 +163,62 @@ if (q("#blogApp").classList.contains("hidden")) fail("blog did not return after 
 if (!doc.querySelectorAll("#view .card").length) fail("blog did not render after logout");
 ok("logout returns to the blog");
 
+
+// ---- Back-button stack (History API, one level per press) ----
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+await wait(500); // let logout history unwind settle
+if (q("#vaultFilters")) fail("vault filter row still present");
+// article -> back -> home
+doc.querySelector("#view .card").click();
+await wait(50);
+if (!q(".article-full")) fail("article did not open for back test");
+window.history.back();
+await wait(150);
+if (q(".article-full")) fail("back from article did not return home");
+if (!doc.querySelectorAll("#view .card").length) fail("home did not render after article back");
+ok("back: article -> home");
+// vault: folder -> viewer -> edit, then back step by step
+if (!await tryUnlock(testKey)) fail("re-unlock for back test failed");
+const folderWithNote = [...doc.querySelectorAll("#folderGrid .folder-card")]
+  .find((c) => c.querySelector(".folder-card-name").textContent === "Personal Information");
+folderWithNote.click();
+await wait(50);
+if (q("#folderView").classList.contains("hidden")) fail("folder did not open for back test");
+doc.querySelector("#folderItems .item-row").click();
+await wait(100);
+if (q("#viewer").classList.contains("hidden")) fail("viewer did not open for back test");
+q("#viewerEdit").click();
+await wait(50);
+if (q("#itemModal").classList.contains("hidden")) fail("edit panel did not open for back test");
+window.history.back(); // edit -> viewer
+await wait(200);
+if (!q("#itemModal").classList.contains("hidden")) fail("back from edit did not close edit panel");
+if (q("#viewer").classList.contains("hidden")) fail("back from edit did not return to viewer");
+ok("back: edit panel -> viewer");
+window.history.back(); // viewer -> folder
+await wait(200);
+if (!q("#viewer").classList.contains("hidden")) fail("back from viewer did not close viewer");
+if (q("#folderView").classList.contains("hidden")) fail("back from viewer did not return to folder");
+ok("back: viewer -> folder");
+window.history.back(); // folder -> vault home
+await wait(200);
+if (!q("#folderView").classList.contains("hidden")) fail("back from folder did not return to vault home");
+if (q("#vaultApp").classList.contains("hidden")) fail("vault closed too early on folder back");
+if (doc.querySelectorAll("#folderGrid .folder-card").length !== 9) fail("vault home folders missing after folder back");
+ok("back: folder -> vault home");
+window.history.back(); // vault home -> blog, vault locks
+await wait(200);
+if (!q("#vaultApp").classList.contains("hidden")) fail("back from vault home did not lock/close vault; stack=" + JSON.stringify(window.__a4HistStack()));
+if (q("#blogApp").classList.contains("hidden")) fail("blog did not return after vault back");
+ok("back: vault home -> public blog (vault locked)");
+
 // Social share links point at the live URL
 
 const socialBtn = [...doc.querySelectorAll(".nav-btn")].find((b) => b.dataset.nav === "social");
 socialBtn.click();
 const hrefs = [...doc.querySelectorAll(".social-logo")].map((a) => a.getAttribute("href") || "copy-link-button");
-if (!hrefs.some((h) => h.includes("oxomic.vercel.app"))) fail("no social share link points at oxomic.vercel.app");
-ok(`social share links use oxomic.vercel.app (${hrefs.join(" | ")})`);
+if (!hrefs.some((h) => h.includes("a4ashiqur.vercel.app"))) fail("no social share link points at a4ashiqur.vercel.app");
+ok(`social share links use a4ashiqur.vercel.app (${hrefs.join(" | ")})`);
 
 // ---- Encryption round-trip (Node webcrypto, throwaway password) ----
 // The same src/crypto.js that ships in dist/ is evaluated in a sandbox
@@ -169,7 +232,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(join(dist, "crypto.js"), "utf8"), sandbox);
-const C = sandbox.window.OxomicCrypto;
+const C = sandbox.window.A4Crypto;
 if (!C) fail("crypto helpers did not load");
 
 const sampleVault = { folders: [{ id: "f1", name: "Notes" }], items: [{ id: "i1", type: "note", title: "hello", body: "secret note" }] };
