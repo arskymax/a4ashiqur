@@ -804,28 +804,11 @@ function folderIcon(name) {
 }
 
 
-// Album-style folder preview (Nothing Gallery inspiration, original code):
-// latest photo if the folder has one, else a monochrome note preview,
-// else a large monochrome icon. Black & white surfaces throughout.
-function albumPreview(items, iconName) {
-  const sorted = [...items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const photo = sorted.find((i) => i.type === "photo" || (i.mime && i.mime.startsWith("image/")));
-  if (photo) {
-    if (photo.dataUrl) return `<div class="album-preview"><img class="album-preview-img" src="${esc(photo.dataUrl)}" alt=""></div>`;
-    // Cloud photo: decrypted lazily by hydrateThumbs() after render.
-    return `<div class="album-preview"><span class="album-preview-icon" data-thumb="${esc(photo.id)}" data-thumb-class="album-preview-img">${folderIcon(iconName)}</span></div>`;
-  }
-  const note = sorted.find((i) => i.type === "note");
-  if (note) {
-    const title = esc(note.title || "Note");
-    const body = esc((note.body || "").replace(/\s+/g, " ").slice(0, 140));
-    return `<div class="album-preview album-note-preview"><span class="album-note-title">${title}</span>${body ? `<span class="album-note-body">${body}</span>` : ""}</div>`;
-  }
-  return `<div class="album-preview"><span class="album-preview-icon">${folderIcon(iconName)}</span></div>`;
-}
-function folderAlbumItems(fid) {
-  const ids = descendantFolderIds(fid);
-  return vault.items.filter((i) => ids.includes(i.folderId) && !i.deletedAt);
+// Album-style folder cards (Nothing Gallery inspiration, original code):
+// the top area shows only the folder's own large monochrome icon/logo,
+// never a preview of what is inside the folder.
+function albumIcon(iconName) {
+  return `<div class="album-icon-area"><span class="album-icon">${folderIcon(iconName)}</span></div>`;
 }
 
 function renderVault() {
@@ -844,7 +827,7 @@ function renderVault() {
   $("#folderGrid").innerHTML = tops.map((f, idx) => {
     const n = recursiveItemCount(f.id);
     return `<div class="folder-card" data-id="${f.id}">
-      ${albumPreview(folderAlbumItems(f.id), f.name)}
+      ${albumIcon(f.name)}
       <div class="folder-card-body">
         <span class="folder-card-name">${esc(f.name)}</span>
         <span class="folder-count">${n}</span>
@@ -855,13 +838,12 @@ function renderVault() {
       </span>
     </div>`;
   }).join("") + `<div class="folder-card trash-card" data-id="${TRASH_ID}">
-      ${albumPreview(trashItems(), "Trash")}
+      ${albumIcon("Trash")}
       <div class="folder-card-body">
         <span class="folder-card-name">Trash</span>
         <span class="folder-count">${trashItems().length}</span>
       </div>
     </div>`;
-  hydrateThumbs($("#folderGrid"));
   $$("#folderGrid .folder-card").forEach((c) => c.addEventListener("click", (e) => {
     if (e.target.closest("[data-move]")) return;
     currentFolderId = c.dataset.id;
@@ -934,7 +916,7 @@ function renderFolderView() {
   const box = $("#folderItems");
   const subs = isTrash ? [] : subfolders(f.id);
   const subHtml = subs.length ? `<div class="subfolder-grid">${subs.map((s) => `<div class="folder-card subfolder-row" data-folder="${s.id}">
-      ${albumPreview(folderAlbumItems(s.id), "_sub")}
+      ${albumIcon("_sub")}
       <div class="folder-card-body">
         <span class="folder-card-name">${esc(s.name)}</span>
         <span class="folder-count">${recursiveItemCount(s.id)}</span>

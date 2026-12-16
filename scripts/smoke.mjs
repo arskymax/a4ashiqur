@@ -70,7 +70,7 @@ if (keyField.getAttribute("autocomplete") !== "off") fail("key field autocomplet
 if (keyField.closest("form")) fail("key field inside a form");
 if (/password|key/i.test(keyField.getAttribute("name") || "")) fail("key field name hints password");
 ok("key entry is comment-style text field, no form, autocomplete off");
-if (q("#keyModalTitle").textContent.trim() !== "Enter Divine key") fail("key panel heading is not 'Enter Divine key'");
+if (q("#keyModalTitle").textContent.trim() !== "Enter Divine Key") fail("key panel heading is not 'Enter Divine Key'");
 if (!q(".key-panel .key-sub") || q(".key-panel .key-sub").textContent.trim() !== "Access the vault") fail("key panel subline is not 'Access the vault'");
 if (keyField.getAttribute("placeholder")) fail("key field still has a placeholder");
 if (q("#keySubmit").textContent.trim() !== "Access" || q("#keyCancel").textContent.trim() !== "Cancel") fail("key panel buttons are not Access/Cancel");
@@ -124,9 +124,10 @@ if (![...folders].some((f) => f.querySelector(".folder-card-name").textContent =
 if ([...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Links")) fail("Links folder still present");
 ok(`vault opens with 5 work folders + Trash (6 total), no Links folder (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
 if (q("#randomTicker")) fail("random ticker still present (must be removed)");
-if (![...folders].every((f) => f.querySelector(".album-preview"))) fail("album folder card missing content preview");
+if (![...folders].every((f) => f.querySelector(".album-icon .folder-svg"))) fail("album folder card missing its folder icon");
+if ([...folders].some((f) => f.querySelector(".album-preview img, .album-note-preview, [data-thumb]"))) fail("album folder card still shows a content preview");
 if (![...folders].every((f) => /^\d+$/.test(f.querySelector(".folder-count").textContent.trim()))) fail("album folder count is not a plain number under the name");
-ok("ticker removed; 6 album cards render preview + centred name + grey count");
+ok("ticker removed; 6 album cards render folder icon (no content preview) + centred name + grey count");
 const css = readFileSync(join(dist, "styles.css"), "utf8");
 if (!css.includes("backdrop-filter")) fail("liquid-glass backdrop blur missing from styles");
 if (/random-ticker|tick-up|tick-down/.test(css)) fail("ticker styles still present");
