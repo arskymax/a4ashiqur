@@ -38,12 +38,23 @@ of content, freshness and backlinks.
   `NewsArticle` authorship. Unknown routes return a real 404.
 - **Structured data**: `WebSite` (+ `SearchAction` for `/?q=`),
   `Person` (Ashiqur), `Organization`, `Article`, `Course`,
-  `BreadcrumbList`.
-- **Sitemap** with 37 URLs (sections, 12 original lessons, 8 course
+  `BreadcrumbList`, `FAQPage` (sections/learn/courses),
+  `CollectionPage` (daily brief).
+- **Keyword intent pages**: section H1/intro/FAQ target "forex news
+  today", "gold news today", "crypto news today", "stock market news
+  today", "business news today"; lessons target long-tail beginner
+  queries (what is a pip, forex for beginners, gold trading for
+  beginners, candlestick charts, India stock basics). Head terms are
+  highly competitive — realistic early wins are the exact brand name
+  plus these long-tail queries and freshness.
+- **Daily-return hooks**: `/today` Today's Market Brief (shareable,
+  date-stamped headline summary with sources), PWA manifest +
+  dismissible bookmark/install hint, RSS feed of lessons.
+- **Sitemap** with 45 URLs (daily brief, sections, 19 original lessons, 8 course
   pages, policy pages). Ephemeral news URLs are discovered via
   internal links; a Google News sitemap only makes sense with a
   Google News publication, so none is faked.
-- **Original content**: 12 plain-language trading lessons and 8
+- **Original content**: 19 plain-language trading lessons and 8
   honest free-course reviews — the part Google and AdSense value most.
 - **Technical basics**: `robots.txt`, semantic headings, image alt
   text + dimensions + lazy loading, internal linking between

@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/today",
+      "destination": "/api/page?route=/today"
+    },
+    {
       "source": "/news/:category/:slug",
       "destination": "/api/page?category=:category&slug=:slug"
     },
@@ -123,6 +127,15 @@
     },
     {
       "source": "/(sitemap.xml|robots.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(manifest.webmanifest|feed.xml)",
       "headers": [
         {
           "key": "Cache-Control",

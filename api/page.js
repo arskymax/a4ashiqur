@@ -12,20 +12,21 @@
 // (fixed paths on the request host) — no user-supplied URLs.
 
 const SITE_URL = "https://a4ashiqur.vercel.app";
-const DEFAULT_DESC = "Daily forex, gold (XAUUSD), crypto, stock market and finance news, plus free plain-language trading lessons and hand-picked free courses on a4ashiqur by Ashiqur.";
+const DEFAULT_DESC = "Forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines updated through the day, plus free trading lessons and free courses for beginners on a4ashiqur by Ashiqur.";
 
 // Static route metadata. Lesson/course titles mirror src/app.js.
 export const PAGE_META = {
-  "/news": ["Latest Forex, Gold, Crypto & Finance News — a4ashiqur", "All the latest forex, gold, crypto, stock market, finance, world and business headlines, updated through the day with sources credited."],
-  "/forex": ["Forex News Today — Currency Market Headlines | a4ashiqur", "Latest forex news: major currency pairs, central banks, dollar moves and market-moving data, updated through the day."],
-  "/gold": ["Gold News Today — XAUUSD Headlines | a4ashiqur", "Latest gold (XAUUSD) news: dollar, interest rates, safe-haven demand and price-moving headlines, updated through the day."],
-  "/crypto": ["Crypto News Today — Bitcoin & Market Headlines | a4ashiqur", "Latest cryptocurrency news: Bitcoin, Ethereum, regulation, exchanges and market moves, updated through the day."],
-  "/stock-market": ["Stock Market News Today | a4ashiqur", "Latest stock market headlines: indices, earnings, global cues and investor sentiment, updated through the day."],
-  "/finance": ["Finance News — Rates, Central Banks & Markets | a4ashiqur", "Finance headlines on interest rates, central banks, inflation and global markets, updated through the day."],
-  "/world": ["World News Today | a4ashiqur", "Major world headlines affecting markets, trade and currencies, updated through the day."],
-  "/business": ["Business News Today | a4ashiqur", "Business headlines: companies, startups, trade and the economy, updated through the day."],
-  "/learn": ["Learn Trading Free — Tips, Tricks & Basics | a4ashiqur", "Free plain-language trading lessons: forex basics, the 1% risk rule, chart reading, gold, crypto safety, psychology and the economic calendar. Education only."],
-  "/courses": ["Free Trading Courses with Honest Reviews | a4ashiqur", "Hand-picked genuinely free forex, crypto and stock trading courses (BabyPips, Binance Academy, Zerodha Varsity and more) with honest reviews and links to the original providers."],
+  "/today": ["Today's Market Brief — Forex, Gold, Crypto & Stock Headlines | a4ashiqur", "Today's market brief: the day's top forex, gold, crypto, stock market and business headlines in one shareable summary, with sources credited."],
+  "/news": ["Latest News Today — Forex, Gold, Crypto & Finance | a4ashiqur", "Latest news today: forex, gold, crypto, stock market, business, finance and world headlines updated through the day with sources credited."],
+  "/forex": ["Forex News Today — Currency Market Headlines | a4ashiqur", "Forex news today: major currency pairs, central banks, dollar moves and market-moving data, updated through the day."],
+  "/gold": ["Gold News Today — XAUUSD Headlines | a4ashiqur", "Gold news today (XAUUSD): dollar, interest rates, safe-haven demand and price-moving headlines, updated through the day."],
+  "/crypto": ["Crypto News Today — Bitcoin & Market Headlines | a4ashiqur", "Crypto news today: Bitcoin, Ethereum, regulation, exchanges and market moves, updated through the day."],
+  "/stock-market": ["Stock Market News Today — Indices & Earnings | a4ashiqur", "Stock market news today: indices, earnings, global cues and investor sentiment, updated through the day."],
+  "/finance": ["Finance News Today — Rates, Central Banks & Markets | a4ashiqur", "Finance news today: interest rates, central banks, inflation and global markets, updated through the day."],
+  "/world": ["World News Today | a4ashiqur", "World news today: major headlines affecting markets, trade and currencies, updated through the day."],
+  "/business": ["Business News Today — Companies & Economy | a4ashiqur", "Business news today: companies, startups, trade and the economy, updated through the day."],
+  "/learn": ["Learn Forex & Trading Free — Beginner Lessons | a4ashiqur", "Learn forex and trading free: beginner lessons on pips, lots, gold (XAUUSD), candlestick charts, risk management and the economic calendar. Education only."],
+  "/courses": ["Free Trading Courses — Forex, Crypto & Stocks | a4ashiqur", "Hand-picked genuinely free trading courses for forex, crypto and Indian stock market beginners (BabyPips, Binance Academy, Zerodha Varsity and more), with honest reviews and links to the original providers."],
   "/about": ["About a4ashiqur — Independent Trading News & Education", "a4ashiqur is an independent forex, gold, crypto and finance news and education site by Ashiqur."],
   "/privacy": ["Privacy Policy — a4ashiqur", "How a4ashiqur handles privacy, cookies, analytics and advertising."],
   "/terms": ["Terms of Use — a4ashiqur", "Terms for using a4ashiqur news summaries, lessons and free-course links."],
@@ -47,7 +48,36 @@ const LEARN_META = {
   "how-to-read-forex-news-without-getting-trapped": ["How to read forex news without getting trapped", "Headlines move markets for minutes; context decides the day. A beginner routine for using news safely."],
   "economic-calendar-for-beginners-cpi-nfp-and-rate-decisions": ["Economic calendar for beginners: CPI, NFP and rate decisions", "The three release types that move forex and gold most, and how to plan around them instead of being surprised."],
   "from-demo-to-live-a-safer-first-90-days": ["From demo to live: a safer first 90 days", "A simple progression — one market, one plan, a journal, tiny size — for moving from practice to real money."],
+  "forex-trading-for-beginners-how-to-start-learning-step-by-step": ["Forex trading for beginners: how to start learning step by step", "A calm beginner path: learn pairs and pips, practise on demo, master risk first, and only then think about real money."],
+  "what-is-a-pip-in-forex-pip-lot-and-spread-explained-simply": ["What is a pip in forex? Pip, lot and spread explained simply", "A pip is the small unit price moves in; lot size decides what each pip is worth; spread is your first cost on every trade."],
+  "how-to-start-forex-trading-in-india-legal-basics-beginners-must-know": ["How to start forex trading in India: legal basics beginners must know", "Indian residents face specific rules: currency derivatives on Indian exchanges are the regulated route, while overseas margin forex platforms are a legal risk."],
+  "gold-trading-for-beginners-xauusd-basics-timing-and-risk": ["Gold trading for beginners: XAUUSD basics, timing and risk", "What XAUUSD means, what moves gold prices, when it is most active, and why beginners must use smaller size than they expect."],
+  "how-to-read-candlestick-charts-a-beginner-guide-with-examples": ["How to read candlestick charts: a beginner guide with examples", "Green and red candles, bodies and wicks, timeframes and trend — how to read a candlestick chart without memorising fifty pattern names."],
+  "stock-market-basics-for-beginners-in-india-shares-demat-nifty-and-sensex": ["Stock market basics for beginners in India: shares, demat, Nifty and Sensex", "What a share is, why you need a demat account, what Nifty and Sensex measure, and a safe order to learn investing and trading."],
+  "cryptocurrency-for-beginners-bitcoin-basics-and-safety-rules": ["Cryptocurrency for beginners: Bitcoin basics and safety rules", "What Bitcoin and crypto actually are, why prices swing so hard, and the wallet, exchange and scam-safety rules to learn first."],
 };
+
+
+// FAQ structured data for section/learn/courses routes (mirrors the
+// visible FAQ blocks rendered by the SPA on those pages).
+const FAQ_LD = {
+  "/forex": [["What forex news matters most today?", "Central-bank decisions, inflation (CPI), jobs data such as US non-farm payrolls, and anything moving the US dollar — those change interest-rate expectations, which currency prices react to."],
+             ["When is forex news most active?", "During London and New York hours and around scheduled data releases. Spreads often widen then, so beginners usually do better observing than trading the spike."]],
+  "/gold": [["What moves the gold price today?", "Mainly the US dollar, real interest-rate expectations, inflation data and safe-haven demand. A stronger dollar and higher rates usually pressure gold; fear usually supports it."],
+            ["What does XAUUSD mean?", "XAU is the code for gold and USD is the US dollar, so XAUUSD is the price of one troy ounce of gold in dollars."]],
+  "/crypto": [["What crypto news should beginners follow?", "Regulation in your country, major exchange or security incidents, and Bitcoin ETF flows. Ignore price predictions and guaranteed-return claims."],
+              ["Why does crypto move so much in a day?", "It trades 24/7 with thinner liquidity than forex or stocks, and leverage liquidations can cascade."]],
+  "/stock-market": [["What stock market news matters today?", "Index moves (Nifty, Sensex and global markets), big earnings, RBI and Federal Reserve decisions, crude oil and currency moves."],
+                    ["How do beginners start learning the stock market in India?", "Understand shares, demat accounts and indices first, then orders, charges and taxes. Zerodha Varsity is linked in our free courses."]],
+  "/finance": [["Why does finance news move forex and gold?", "Interest rates and inflation decide what holding a currency pays; when rate expectations change, the dollar, gold and stocks reprice quickly."]],
+  "/business": [["What business news affects markets most?", "Big-company earnings, mergers, energy prices, trade policy and anything changing growth or inflation expectations."]],
+  "/world": [["Why does world news move markets?", "Wars, elections, sanctions and trade disputes change expectations for growth, energy and safe-haven assets such as gold and the dollar."]],
+  "/learn": [["How can I learn forex trading free as a beginner?", "Follow a structured free path: pairs, pips and lots, chart reading, risk management and the economic calendar, practising on demo. Our lessons and BabyPips cover that path free."],
+             ["Do these lessons give trading signals?", "No. Education only — no buy/sell signals and no profit promises. Trading is risky and most retail traders lose money."]],
+  "/courses": [["Are these trading courses really free?", "Yes — the core tracks listed are genuinely free on the providers' own websites, with honest notes where premium extras exist. No affiliate links."],
+               ["Which free course is best for forex beginners?", "BabyPips School of Pipsology is the classic structured starting point, paired with free chart practice on TradingView."]],
+};
+const faqLd = (faq) => ({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 
 const COURSE_META = {
   "school-of-pipsology-babypips": ["School of Pipsology", "BabyPips", "The classic structured free forex curriculum: pairs, pips, leverage, chart reading, support/resistance, risk and psychology."],
@@ -178,7 +208,10 @@ export default async function handler(req, res) {
     });
   } else if (PAGE_META[path]) {
     const [title, description] = PAGE_META[path];
-    html = injectMeta(html, { title, description, url: SITE_URL + path, image: "", type: "website" });
+    const structuredData = path === "/today"
+      ? { "@context": "https://schema.org", "@type": "CollectionPage", name: "Today's Market Brief", description, url: SITE_URL + path, inLanguage: "en" }
+      : (FAQ_LD[path] ? faqLd(FAQ_LD[path]) : null);
+    html = injectMeta(html, { title, description, url: SITE_URL + path, image: "", type: "website", structuredData });
   } else if (path) {
     status = 404;
     html = injectMeta(html, {

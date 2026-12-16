@@ -90,4 +90,20 @@ function mockRes() {
   if (!res.body.includes("Page not found")) fail("404 title missing");
   ok("unknown route returns real 404 with shell");
 }
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/today" } }, res);
+  if (res.status !== 200 || !res.body.includes("Today's Market Brief")) fail("today route meta not injected");
+  if (!res.body.includes('"@type":"CollectionPage"')) fail("today CollectionPage structured data missing");
+  ok("today brief route server meta + CollectionPage");
+}
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/forex" } }, res);
+  if (!res.body.includes('"@type":"FAQPage"')) fail("forex FAQ structured data missing");
+  const res2 = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/learn/what-is-a-pip-in-forex-pip-lot-and-spread-explained-simply" } }, res2);
+  if (res2.status !== 200 || !res2.body.includes("What is a pip in forex?")) fail("new lesson route meta not injected");
+  ok("FAQ structured data + new long-tail lesson route meta");
+}
 console.log("[route] ALL CHECKS PASSED");

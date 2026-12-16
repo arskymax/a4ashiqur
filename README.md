@@ -1,4 +1,4 @@
-# a4ashiqur — Forex, Gold, Crypto News & Free Trading Lessons
+# a4ashiqur — Forex News Today, Gold & Crypto News, Free Trading Lessons
 
 **a4ashiqur** is an independent trading news and education website by
 Ashiqur: daily **forex news, gold (XAUUSD) news, crypto news, stock
@@ -11,7 +11,9 @@ lessons** and **hand-picked free trading courses** with honest reviews.
 
 ## Read the news
 
-- [Latest news](https://a4ashiqur.vercel.app/news) — everything, newest first
+- [Today's Market Brief](https://a4ashiqur.vercel.app/today) — the day's top
+  forex, gold, crypto, stock and business headlines on one shareable page
+- [Latest news today](https://a4ashiqur.vercel.app/news) — everything, newest first
 - [Forex news](https://a4ashiqur.vercel.app/forex) — currency pairs, central banks, dollar moves
 - [Gold news](https://a4ashiqur.vercel.app/gold) — XAUUSD, rates and safe-haven demand
 - [Crypto news](https://a4ashiqur.vercel.app/crypto) — Bitcoin, Ethereum, regulation
@@ -31,11 +33,12 @@ preview card, so shared links open the exact story.
 ## Learn trading — free
 
 - [Learn: tips, tricks & basics](https://a4ashiqur.vercel.app/learn) —
-  original lessons on forex pairs/pips/lots, the 1% risk rule, support
-  and resistance, candlesticks, trading psychology, gold (XAU/USD),
-  crypto safety, reading forex news, the economic calendar
-  (CPI, NFP, rate decisions), demo-to-live progression, and a glossary
-  of spread, leverage, margin, swap and slippage.
+  19 original beginner lessons: forex trading step by step, what a pip
+  is, starting forex in India (legal basics), gold (XAUUSD) for
+  beginners, candlestick charts, Indian stock market basics, crypto
+  safety, the 1% risk rule, reading forex news, the economic calendar
+  (CPI, NFP, rate decisions) and more. Lesson updates are also
+  available as an [RSS feed](https://a4ashiqur.vercel.app/feed.xml).
 - [Free courses](https://a4ashiqur.vercel.app/courses) — genuinely free
   courses with honest strengths/limits reviews and plain (non-affiliate)
   links to the original providers: BabyPips School of Pipsology,
@@ -56,9 +59,11 @@ first and never trade money you cannot afford to lose. See the
 - Server-injected SEO/social meta per route (`api/page.js`): title,
   description, canonical, Open Graph/Twitter cards and structured data
   for sections, lessons and courses; real 404s for unknown routes
-- `sitemap.xml` (37 URLs: sections, lessons, courses, policy pages),
+- `sitemap.xml` (45 URLs: daily brief, sections, lessons, courses,
+  policy pages), keyword-intent section intros + FAQ blocks with
+  `FAQPage` structured data, PWA manifest + bookmark/install hint,
   `robots.txt`, JSON-LD `WebSite`/`Person`/`Organization`/`Article`/
-  `Course`/`BreadcrumbList`, semantic headings, image alt text,
+  `Course`/`BreadcrumbList`/`FAQPage`/`CollectionPage`, semantic headings, image alt text,
   internal linking, mobile-first liquid-glass dark design
 - Privacy Policy, Terms, Contact and Disclaimer pages; reserved,
   collapsed ad slots ready for a future ad network (no ads yet)

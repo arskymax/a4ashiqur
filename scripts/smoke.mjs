@@ -149,6 +149,7 @@ if (R("/news/crypto/bitcoin-steadies-abc123").view !== "article") fail("route /n
 if (R("/learn/the-1-rule").view !== "learn-article") fail("route /learn/<slug> wrong");
 if (R("/courses/school-of-pipsology-babypips").view !== "course-article") fail("route /courses/<slug> wrong");
 if (R("/privacy").view !== "privacy") fail("route /privacy wrong");
+if (R("/today").view !== "today") fail("route /today wrong");
 if (R("/nope").view !== "notfound") fail("unknown route not handled");
 ok("routes parse: sections, news, learn, courses, policy, unknown");
 doc.querySelector('[data-nav="home"]').click();
@@ -184,6 +185,30 @@ for (const page of ["privacy", "terms", "disclaimer", "contact"]) {
   if (!doc.querySelector("#view .section-title")) fail(`policy page ${page} did not render`);
   if (window.location.pathname !== "/" + page) fail(`policy URL wrong: ${window.location.pathname}`);
 }
+// Keyword SEO: section FAQ/intro, daily brief, install hint, manifest/feed
+doc.querySelector('[data-nav="home"]').click();
+await new Promise((r) => setTimeout(r, 50));
+[...doc.querySelectorAll("#categoryChips .chip")].find((c) => c.textContent.trim() === "Forex").click();
+await new Promise((r) => setTimeout(r, 50));
+if (!doc.querySelector("#view").textContent.includes("Forex News Today")) fail("forex section H1/intro missing");
+if (!doc.querySelector("#view .faq-item")) fail("section FAQ missing");
+if (window.location.pathname !== "/forex") fail(`section URL wrong: ${window.location.pathname}`);
+doc.querySelector('[data-nav="today"]').click();
+await new Promise((r) => setTimeout(r, 80));
+if (!doc.querySelector("#view").textContent.includes("Today's Market Brief")) fail("daily brief did not render");
+if (!doc.querySelector("#view .brief-list a")) fail("daily brief headlines missing");
+if (window.location.pathname !== "/today") fail(`brief URL wrong: ${window.location.pathname}`);
+if (!doc.querySelector("#view .share-btn")) fail("brief share button missing");
+doc.querySelector('[data-nav="learn"]').click();
+await new Promise((r) => setTimeout(r, 50));
+if (doc.querySelectorAll("#view .learn-card").length < 18) fail(`expected 18+ lessons, got ${doc.querySelectorAll("#view .learn-card").length}`);
+if (!doc.querySelector("#view .faq-item")) fail("learn FAQ missing");
+for (const f of ["manifest.webmanifest", "feed.xml"]) {
+  if (!existsSync(join(dist, f))) fail(`dist/${f} missing`);
+}
+if (!html.includes('rel="manifest"')) fail("manifest link missing from shell");
+if (!html.includes('application/rss+xml')) fail("RSS alternate link missing from shell");
+ok("keyword SEO: section FAQ, daily brief, 18+ lessons, manifest + RSS feed");
 ok("learn topics, free courses, policy pages and collapsed ad slots render");
 doc.querySelector('[data-nav="home"]').click();
 await new Promise((r) => setTimeout(r, 50));

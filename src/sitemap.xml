@@ -226,4 +226,52 @@
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/today</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/forex-trading-for-beginners-how-to-start-learning-step-by-step</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/what-is-a-pip-in-forex-pip-lot-and-spread-explained-simply</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/how-to-start-forex-trading-in-india-legal-basics-beginners-must-know</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/gold-trading-for-beginners-xauusd-basics-timing-and-risk</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/how-to-read-candlestick-charts-a-beginner-guide-with-examples</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/stock-market-basics-for-beginners-in-india-shares-demat-nifty-and-sensex</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/cryptocurrency-for-beginners-bitcoin-basics-and-safety-rules</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>

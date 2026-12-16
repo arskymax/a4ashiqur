@@ -1,0 +1,29 @@
+{
+  "name": "a4ashiqur \u2014 Forex, Gold & Crypto News",
+  "short_name": "a4ashiqur",
+  "description": "Forex news today, gold, crypto, stock market and business headlines, plus free trading lessons for beginners.",
+  "start_url": "/today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "categories": [
+    "news",
+    "finance",
+    "education"
+  ]
+}

@@ -190,7 +190,7 @@ const breadcrumbLd = (items) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_URL + path })),
 });
-const HOME_META = ["a4ashiqur — Forex, Gold, Crypto News & Free Trading Lessons", "Daily forex, gold (XAUUSD), crypto, stock market and finance news, plus free plain-language trading lessons and hand-picked free courses on a4ashiqur by Ashiqur."];
+const HOME_META = ["Forex News Today, Gold & Crypto News | a4ashiqur — Free Trading Lessons", "Forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines updated through the day, plus free trading lessons and free courses for beginners on a4ashiqur by Ashiqur."];
 
 function shareBar(title, path) {
   const url = SITE_URL + path;
@@ -247,6 +247,7 @@ function routeFromPath(pathname) {
   const seg = String(pathname || "/").split("/").filter(Boolean).map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
   if (!seg.length) return { state: { level: "home", url: "/" }, view: "home" };
   const [a, b, c] = seg;
+  if (a === "today" && !b) return { state: { level: "view", name: "today", url: "/today" }, view: "today" };
   if (a === "news" && !b) return { state: { level: "view", name: "articles", url: "/news" }, view: "articles" };
   if (a === "news" && b && c) return { state: { level: "article", id: c, url: pathname }, view: "article", id: c };
   if (a === "news" && b && SLUG_CATEGORIES[b]) return { state: { level: "view", name: "section", id: SLUG_CATEGORIES[b], url: "/" + b }, view: "section", category: SLUG_CATEGORIES[b] };
@@ -338,7 +339,7 @@ async function loadLiveNews() {
     liveNews = null;
     newsState = "fallback";
   }
-  if (currentView === "home" || currentView === "articles") showView(currentView);
+  if (["home", "articles", "today"].includes(currentView)) showView(currentView);
   else if (currentView === "article" && currentArticleSlug) showView("article", currentArticleSlug);
 }
 
@@ -487,6 +488,55 @@ const LEARN_TOPICS = [
       "Days 31–60: review the journal weekly. Remove the setup variations that lose, keep the rules you actually followed, and measure results over at least a few dozen trades — not over one exciting day. If you cannot follow the plan on demo, real money will not fix it.",
       "Days 61–90: if the demo record is consistent and you understand your costs, consider the smallest live size your broker allows, with money you can afford to lose. Expect emotions to change; your job is to keep size, stops and journal exactly the same."
     ] },
+  { id: "l13", tag: "Forex for beginners", title: "Forex trading for beginners: how to start learning step by step",
+    excerpt: "A calm beginner path: learn pairs and pips, practise on demo, master risk first, and only then think about real money.",
+    body: [
+      "Start with vocabulary, not trades. Understand currency pairs, pips, lots, spread and leverage until you can explain each one out loud without looking it up. Then learn how orders work — market, limit and stop orders — on a demo account where mistakes are free.",
+      "Next, pick one major pair such as EUR/USD and study how it behaves around the economic calendar: inflation, jobs data and central-bank decisions. Read the daily forex news to know what might move price, but do not chase every headline; beginners usually lose by reacting fastest, not by knowing least.",
+      "Only after weeks of demo practice with a written plan, fixed small risk per trade and a journal should real money even enter the conversation — and then only the smallest size, with money you can afford to lose. Education first, demo second, live last: that order is the whole secret."
+    ] },
+  { id: "l14", tag: "Forex basics", title: "What is a pip in forex? Pip, lot and spread explained simply",
+    excerpt: "A pip is the small unit price moves in; lot size decides what each pip is worth; spread is your first cost on every trade.",
+    body: [
+      "For most currency pairs, a pip is a move of 0.0001 — the fourth decimal place. If EUR/USD moves from 1.0850 to 1.0860, that is 10 pips. Yen pairs are the exception: there a pip is the second decimal place, so USD/JPY moving from 155.20 to 155.30 is also 10 pips.",
+      "What a pip is worth in money depends on your lot size. On a standard lot (100,000 units) one pip on EUR/USD is roughly 10 US dollars; on a micro lot (1,000 units) it is roughly 10 cents. Same market, same pips — completely different risk. Always check the pip value on your platform before entering.",
+      "Spread is the gap between the buy and sell price, so every trade starts slightly negative. If the spread is 1 pip and price moves 10 pips your way, you keep about 9. Wide spreads around news releases are why beginners should avoid trading the exact moment of big data."
+    ] },
+  { id: "l15", tag: "India basics", title: "How to start forex trading in India: legal basics beginners must know",
+    excerpt: "Indian residents face specific rules: currency derivatives on Indian exchanges are the regulated route, while overseas margin forex platforms are a legal risk.",
+    body: [
+      "This is general education, not legal advice, and rules can change — always check the latest RBI and SEBI guidance. In India, residents can trade currency derivatives (such as USD/INR, EUR/INR, GBP/INR and JPY/INR) on recognised Indian exchanges through a SEBI-registered broker, using a demat/trading account and Indian bank funding.",
+      "The RBI has repeatedly warned that forex trading on unauthorised electronic platforms — typically overseas websites or apps offering margin trading in foreign currency pairs — is not permitted for Indian residents under FEMA, and it publishes an Alert List of unauthorised platforms. Depositing through cards, UPI or crypto to such platforms can create legal and money-recovery problems even if the app looks professional.",
+      "Safe beginner path in India: learn free first, practise on demo, and if you trade currencies at all, use only the regulated exchange route with a registered broker. Never trust anyone selling signals, guaranteed returns, or a 'VIP' group that asks for a deposit to unlock tips."
+    ] },
+  { id: "l16", tag: "Gold", title: "Gold trading for beginners: XAUUSD basics, timing and risk",
+    excerpt: "What XAUUSD means, what moves gold prices, when it is most active, and why beginners must use smaller size than they expect.",
+    body: [
+      "XAUUSD is simply the price of one troy ounce of gold in US dollars. When you read gold news, three drivers explain most moves: the US dollar (a stronger dollar usually pressures gold), interest-rate expectations (higher real rates make non-yielding gold less attractive), and safe-haven demand during fear or crisis.",
+      "Gold is usually most active during London and New York hours, especially around US inflation, jobs and Federal Reserve news. Those releases can move gold many dollars in minutes, with spreads widening at the same time — exciting to watch, dangerous to chase with leverage.",
+      "Beginner rules for gold: demo first, check what a one-dollar move is worth on your lot size, keep risk near 1% of your account per trade, and set your stop-loss before entering. Gold rewards patience and punishes oversized positions faster than almost any other market."
+    ] },
+  { id: "l17", tag: "Chart reading", title: "How to read candlestick charts: a beginner guide with examples",
+    excerpt: "Green and red candles, bodies and wicks, timeframes and trend — how to read a candlestick chart without memorising fifty pattern names.",
+    body: [
+      "Each candlestick summarises one period: the open, high, low and close. A green (or white) candle closed higher than it opened; a red (or black) candle closed lower. The thick part is the body; the thin lines are wicks showing how far price travelled before being rejected.",
+      "Read three things in order. First the timeframe: a daily candle matters more than a one-minute candle. Second the trend: are highs and lows rising, falling, or going sideways? Third the location: a strong rejection wick at a known support or resistance zone means more than the same candle in the middle of nowhere.",
+      "Skip memorising dozens of pattern names. Practise on free charts: mark the trend, mark two or three levels where price turned before, and write what the last few candles say about buyers versus sellers. That simple routine is how chart reading actually starts."
+    ] },
+  { id: "l18", tag: "Stock market India", title: "Stock market basics for beginners in India: shares, demat, Nifty and Sensex",
+    excerpt: "What a share is, why you need a demat account, what Nifty and Sensex measure, and a safe order to learn investing and trading.",
+    body: [
+      "A share is a small ownership piece of a company. In India you hold shares electronically in a demat account, linked to a trading account with a SEBI-registered broker and your bank account. Orders go to exchanges such as NSE and BSE during market hours.",
+      "Sensex tracks 30 large BSE companies and Nifty 50 tracks 50 large NSE companies; when people say 'the market is up', they usually mean these indices. Daily stock market news — earnings, RBI decisions, global cues, crude oil and the rupee — moves these indices and individual stocks with them.",
+      "Beginner order of learning: first understand investing basics and index funds, then how orders, charges and taxes work, and only later short-term trading, which is far riskier than it looks on social media. Free structured material such as Zerodha Varsity (linked in our free courses) covers this path well."
+    ] },
+  { id: "l19", tag: "Crypto basics", title: "Cryptocurrency for beginners: Bitcoin basics and safety rules",
+    excerpt: "What Bitcoin and crypto actually are, why prices swing so hard, and the wallet, exchange and scam-safety rules to learn before buying anything.",
+    body: [
+      "A cryptocurrency is a digital asset recorded on a blockchain — a shared ledger no single company controls. Bitcoin, the first and largest, has a fixed maximum supply, which is why supporters call it digital gold; most other coins (altcoins) are far smaller, newer and riskier.",
+      "Crypto trades 24 hours a day, seven days a week, and double-digit daily swings are normal. Crypto news — regulation, exchange problems, ETF flows, hacks — can move prices violently, and leverage products multiply both gains and liquidations.",
+      "Safety before strategy: use only well-known regulated platforms available in your country, turn on two-factor authentication, never share your seed phrase, and treat every 'guaranteed return' or doubling scheme as a scam. Learn custody and order types with tiny amounts before considering anything larger."
+    ] },
 ];
 
 /* ================= Free courses (verified links, plain, no affiliate) ================= */
@@ -526,9 +576,74 @@ const COURSES = [
 ];
 
 
+
+/* Keyword-intent section copy + FAQ (natural language, no stuffing).
+   Targets: forex news today, gold news today, crypto news today,
+   stock market news today, business news today, finance news. */
+const SECTION_INFO = {
+  "Forex": { h1: "Forex News Today", intro: "Today's forex news in one place: major currency pairs, the US dollar, central-bank decisions and the data releases moving exchange rates — headlines updated through the day, each credited to its publisher with a link to the full story.",
+    lessons: ["l13", "l14", "l10", "l11"],
+    faq: [["What forex news matters most today?", "Start with central-bank decisions, inflation (CPI), jobs data such as US non-farm payrolls, and anything moving the US dollar. Those releases change interest-rate expectations, which is what currency prices mostly react to."],
+          ["When is forex news most active?", "During London and New York trading hours, and in the minutes around scheduled data releases. Spreads often widen then, so beginners usually do better observing the reaction than trading the spike."],
+          ["Is this forex news free to read?", "Yes. Every headline here is free, shows its source, and links to the original publisher for the full story. Our beginner lessons and free-course list are free too."]] },
+  "Gold": { h1: "Gold News Today (XAUUSD)", intro: "Today's gold news: XAUUSD headlines on the US dollar, interest rates, inflation and safe-haven demand — the forces that move the gold price — updated through the day with sources credited.",
+    lessons: ["l16", "l6", "l11", "l2"],
+    faq: [["What moves the gold price today?", "Mainly the US dollar, real interest-rate expectations, inflation data and safe-haven demand during market stress. A stronger dollar and higher rates usually pressure gold; fear and rate-cut expectations usually support it."],
+          ["What does XAUUSD mean?", "XAU is the code for gold and USD is the US dollar, so XAUUSD is the price of one troy ounce of gold in dollars — the quote most gold traders watch."],
+          ["Is gold good for beginners to trade?", "Gold is liquid and heavily covered, but it moves fast and leverage makes losses quick. Learn the basics free, practise on demo, and use small position sizes with a stop-loss."]] },
+  "Crypto": { h1: "Crypto News Today", intro: "Today's cryptocurrency news: Bitcoin, Ethereum, regulation, exchanges and market moves, updated through the day with every headline credited to its publisher.",
+    lessons: ["l19", "l7", "l2", "l5"],
+    faq: [["What crypto news should beginners follow?", "Regulation in your country, major exchange or security incidents, Bitcoin ETF and institutional flows, and anything affecting whether your platform is safe. Ignore price predictions and guaranteed-return claims."],
+          ["Why does crypto move so much in a day?", "It trades 24/7 with thinner liquidity than forex or stocks, and leverage liquidations can cascade. Double-digit daily swings happen — position size must respect that."],
+          ["How can I learn crypto free?", "Start with our beginner lesson on Bitcoin basics and safety, then the free Binance Academy track in our free-courses list. Learn custody and scams before strategy."]] },
+  "Stock Market": { h1: "Stock Market News Today", intro: "Today's stock market news: indices, earnings, global cues and investor sentiment, with Indian market context for beginners — headlines updated through the day, sources credited.",
+    lessons: ["l18", "l17", "l3", "l2"],
+    faq: [["What stock market news matters today?", "Index moves (Nifty, Sensex and global markets), big company earnings, RBI and Federal Reserve decisions, crude oil and currency moves. Together they set the day's sentiment."],
+          ["How do beginners start learning the stock market in India?", "Understand shares, demat accounts and indices first, then orders, charges and taxes. Free structured material such as Zerodha Varsity is linked in our free courses."],
+          ["Is trading stocks riskier than investing?", "Short-term trading is generally much riskier than long-term diversified investing, especially with leverage or derivatives. Education and demo practice come first."]] },
+  "Finance": { h1: "Finance News Today", intro: "Today's finance news: interest rates, central banks, inflation, banking and global markets — the background that explains why forex, gold, crypto and stocks move.",
+    lessons: ["l11", "l10", "l9", "l2"],
+    faq: [["Why does finance news move forex and gold?", "Because interest rates and inflation decide what holding a currency pays. When rate expectations change, the dollar, gold and stocks usually reprice within minutes."],
+          ["Which finance releases should I watch?", "Inflation (CPI), central-bank rate decisions and press conferences, jobs data and GDP. Our economic-calendar lesson explains each in plain words."],
+          ["Where can I learn finance basics free?", "Khan Academy's economics and finance lessons are free and linked in our free-courses list, alongside our own plain-language lessons."]] },
+  "Business": { h1: "Business News Today", intro: "Today's business news: companies, startups, trade, energy and the economy — headlines updated through the day, each credited to its publisher with a link to the full story.",
+    lessons: ["l18", "l11", "l10", "l8"],
+    faq: [["What business news affects markets most?", "Big-company earnings, mergers, energy prices, trade policy and anything changing growth or inflation expectations. Those stories spill into stocks, currencies and gold."],
+          ["How often is this business news updated?", "Headlines refresh through the day from public news feeds. Each story shows its source and time so you can judge how fresh it is."],
+          ["Can I read the full business stories free?", "Yes — click any headline for a short summary here, then follow the source link to read the publisher's full report."]] },
+  "World": { h1: "World News Today", intro: "Today's major world news affecting markets, trade and currencies — headlines updated through the day with sources credited.",
+    lessons: ["l10", "l11", "l6", "l2"],
+    faq: [["Why does world news move markets?", "Wars, elections, sanctions and trade disputes change expectations for growth, energy and safe-haven assets such as gold and the dollar."],
+          ["How should beginners use world news?", "Use it for context and risk awareness — for example, avoiding oversized trades during major events — not for chasing every headline."],
+          ["Are these world headlines free?", "Yes, free to read here with the publisher credited and linked for the full story."]] },
+};
+const LEARN_FAQ = [
+  ["How can I learn forex trading free as a beginner?", "Follow a structured free path: pairs, pips and lots first, then chart reading, risk management and the economic calendar, practising everything on a demo account. Our lessons and the BabyPips School of Pipsology in the free-courses list cover that path at no cost."],
+  ["How long does it take to learn trading?", "Basics take weeks; consistency takes months of demo practice and journaling. Anyone promising mastery or profits in days is selling something. Treat the first 90 days as education, not income."],
+  ["Do these lessons give trading signals?", "No. Everything here is education only — no buy/sell signals, no profit promises. Trading is risky and most retail traders lose money."],
+];
+const COURSES_FAQ = [
+  ["Are these trading courses really free?", "Yes — the core tracks listed are genuinely free on the providers' own websites, with honest notes where a provider also sells premium extras. Links go straight to the original provider; there are no affiliate links."],
+  ["Which free course is best for forex beginners?", "BabyPips School of Pipsology is the classic structured starting point. Pair it with free chart practice on TradingView and our plain-language lessons."],
+  ["Which free course suits Indian stock market beginners?", "Zerodha Varsity covers Indian markets, demat basics, technical analysis and derivatives in textbook-style free modules."],
+];
+const faqHtml = (faq) => `<section class="faq" aria-label="Frequently asked questions"><h2 class="section-title">Frequently asked questions</h2>${faq.map(([q, a]) => `<details class="faq-item"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</section>`;
+const faqLd = (faq) => ({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
+const SECTION_META = {
+  "Forex": ["Forex News Today — Currency Market Headlines | a4ashiqur", "Forex news today: major currency pairs, central banks, dollar moves and market-moving data, updated through the day with sources credited."],
+  "Gold": ["Gold News Today — XAUUSD Headlines | a4ashiqur", "Gold news today (XAUUSD): dollar, interest rates, safe-haven demand and price-moving headlines, updated through the day."],
+  "Crypto": ["Crypto News Today — Bitcoin & Market Headlines | a4ashiqur", "Crypto news today: Bitcoin, Ethereum, regulation, exchanges and market moves, updated through the day."],
+  "Stock Market": ["Stock Market News Today — Indices & Earnings | a4ashiqur", "Stock market news today: indices, earnings, global cues and investor sentiment, updated through the day."],
+  "Finance": ["Finance News Today — Rates, Central Banks & Markets | a4ashiqur", "Finance news today: interest rates, central banks, inflation and global markets, updated through the day."],
+  "World": ["World News Today | a4ashiqur", "World news today: major headlines affecting markets, trade and currencies, updated through the day."],
+  "Business": ["Business News Today — Companies & Economy | a4ashiqur", "Business news today: companies, startups, trade and the economy, updated through the day."],
+};
+
 const routeLink = (path, label) => `<a href="${esc(path)}" data-route="${esc(path)}">${esc(label)}</a>`;
-function relatedLearn(currentId) {
-  const items = LEARN_TOPICS.filter((t) => t.id !== currentId).slice(0, 4);
+function relatedLearn(currentId, preferredIds) {
+  const preferred = (preferredIds || []).map((id) => LEARN_TOPICS.find((t) => t.id === id)).filter((t) => t && t.id !== currentId);
+  const rest = LEARN_TOPICS.filter((t) => t.id !== currentId && !preferred.includes(t));
+  const items = [...preferred, ...rest].slice(0, 4);
   return `<nav class="related-links" aria-label="More free trading lessons"><h3>Keep learning — free</h3><ul>${items.map((t) => `<li>${routeLink(learnPath(t), t.title)}</li>`).join("")}<li>${routeLink("/courses", "Free trading courses with honest reviews")}</li></ul></nav>`;
 }
 function relatedSections() {
@@ -541,10 +656,11 @@ function showView(name, articleId) {
   if (name !== "article") currentArticleSlug = null;
   if (name === "home") {
     if (activeCategory === "All") setMeta(HOME_META[0], HOME_META[1], "/");
-    else setMeta(`${activeCategory} News — ${SITE_NAME}`, `Latest ${activeCategory.toLowerCase()} news, updated through the day on ${SITE_NAME}.`, "/" + CATEGORY_SLUGS[activeCategory]);
-  } else if (name === "articles") setMeta(`Latest News — ${SITE_NAME}`, "All the latest forex, gold, crypto, finance and world headlines on a4ashiqur.", "/news");
-  else if (name === "learn") setMeta(`Learn Trading — Tips & Tricks | ${SITE_NAME}`, "Free plain-language trading lessons: forex basics, risk management, chart reading and psychology.", "/learn");
-  else if (name === "courses") setMeta(`Free Trading Courses | ${SITE_NAME}`, "Hand-picked genuinely free forex, crypto and stock trading courses with honest reviews.", "/courses");
+    else { const m = SECTION_META[activeCategory]; setMeta(m[0], m[1], "/" + CATEGORY_SLUGS[activeCategory]); setStructuredData(faqLd(SECTION_INFO[activeCategory].faq)); }
+  } else if (name === "articles") setMeta(`Latest News Today — Forex, Gold, Crypto & Finance | ${SITE_NAME}`, "Latest news today: forex, gold, crypto, stock market, business, finance and world headlines updated through the day.", "/news");
+  else if (name === "today") setMeta(`Today's Market Brief — Forex, Gold, Crypto & Stock Headlines | ${SITE_NAME}`, "Today's market brief: the day's top forex, gold, crypto, stock market and business headlines in one shareable summary, with sources credited.", "/today");
+  else if (name === "learn") { setMeta(`Learn Forex & Trading Free — Beginner Lessons | ${SITE_NAME}`, "Learn forex and trading free: beginner lessons on pips, lots, gold (XAUUSD), candlestick charts, risk management and the economic calendar. Education only.", "/learn"); setStructuredData(faqLd(LEARN_FAQ)); }
+  else if (name === "courses") { setMeta(`Free Trading Courses — Forex, Crypto & Stocks | ${SITE_NAME}`, "Hand-picked genuinely free trading courses for forex, crypto and Indian stock market beginners, with honest reviews and links to the original providers.", "/courses"); setStructuredData(faqLd(COURSES_FAQ)); }
   else if (["about", "privacy", "terms", "contact", "disclaimer", "social"].includes(name)) {
     setMeta(`${name[0].toUpperCase() + name.slice(1)} — ${SITE_NAME}`, HOME_META[1], "/" + name);
   }
@@ -558,11 +674,11 @@ function showView(name, articleId) {
       const [first, ...rest] = list;
       const stream = rest.slice(0, 6);
       view.innerHTML = `
-        <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""}</p>
+        <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""} · ${routeLink("/today", "Today's Market Brief")}</p>
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
         <section class="hero"><p class="hero-kicker">Top story</p>${articleCard(first)}</section>
-        <section class="section site-intro"><h2 class="section-title">Forex, gold and crypto news — plus free trading education</h2>
-        <p class="learn-intro">a4ashiqur brings daily forex, gold (XAUUSD), crypto, stock market and finance headlines from trusted publishers, with the source credited on every story. New to trading? Start with our ${routeLink("/learn", "free plain-language lessons")} and ${routeLink("/courses", "hand-picked free courses")} — education only, no signals, no hype.</p></section>
+        <section class="section site-intro"><h2 class="section-title">Forex news today, gold and crypto headlines — plus free trading education</h2>
+        <p class="learn-intro">a4ashiqur brings forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines from trusted publishers, with the source credited on every story. Start each day with ${routeLink("/today", "Today's Market Brief")}, bookmark it, and come back for fresh headlines. New to trading? Start with our ${routeLink("/learn", "free beginner lessons")} and ${routeLink("/courses", "hand-picked free courses")} — education only, no signals, no hype.</p></section>
         ${adSlot("home-below-hero")}
         <section class="section">
           <div class="section-head"><h2 class="section-title">Latest news</h2></div>
@@ -572,6 +688,18 @@ function showView(name, articleId) {
         ${adSlot("home-between-sections")}
         ${HOME_SECTIONS.slice(2).map((cat) => sectionBlock(cat, list)).join("")}
         ${adSlot("home-footer")}`;
+    } else if (activeCategory !== "All" && !searchQuery.trim() && SECTION_INFO[activeCategory]) {
+      const info = SECTION_INFO[activeCategory];
+      view.innerHTML = `
+        ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest ${esc(activeCategory.toLowerCase())} news…</p>` : ""}
+        <section class="section">
+          <div class="section-head"><h2 class="section-title">${esc(info.h1)}</h2></div>
+          <p class="learn-intro">${esc(info.intro)} New here? Read ${routeLink("/today", "Today's Market Brief")} for the whole day in one page.</p>
+          ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories in this section right now — check the latest news instead.</p>`}
+          ${faqHtml(info.faq)}
+          ${relatedLearn(null, info.lessons)}
+          ${relatedSections()}
+        </section>`;
     } else {
       view.innerHTML = `
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
@@ -587,7 +715,8 @@ function showView(name, articleId) {
     }));
   } else if (name === "articles") {
     const list = filteredArticles();
-    view.innerHTML = `<section class="section"><h2 class="section-title">All articles</h2>
+    view.innerHTML = `<section class="section"><h2 class="section-title">Latest News Today</h2>
+      <p class="learn-intro">Forex, gold, crypto, stock market, business, finance and world headlines, updated through the day. Short on time? ${routeLink("/today", "Today's Market Brief")} sums up the day on one page.</p>
       ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories match your search.</p>`}
       </section>`;
   } else if (name === "article") {
@@ -628,7 +757,7 @@ function showView(name, articleId) {
         <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
         ${shareBar(a.title, path)}
         ${relatedSections()}
-        ${relatedLearn(null)}
+        ${relatedLearn(null, (SECTION_INFO[a.category] || {}).lessons)}
       </article>`;
       $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "home" }, "/"); });
       $$("#view [data-crumb]").forEach((b) => b.addEventListener("click", () => {
@@ -639,16 +768,47 @@ function showView(name, articleId) {
       }));
       bindShare(view);
     }
+  } else if (name === "today") {
+    const briefDate = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+    const all = currentArticles();
+    const groups = HOME_SECTIONS.map((cat) => {
+      const items = all.filter((a) => cat === "Gold" ? isGold(a) : a.category === cat).slice(0, 3);
+      if (!items.length) return "";
+      return `<section class="brief-group"><div class="section-head"><h3 class="section-title">${esc(cat)}</h3>
+        <button type="button" class="section-more" data-section="${esc(cat)}">View all &rarr;</button></div>
+        <ul class="brief-list">${items.map((a) => `<li><a href="${esc(articlePath(a))}" data-route="${esc(articlePath(a))}">${esc(a.title)}</a>${a.source ? ` <span class="brief-source">— ${esc(a.source)}</span>` : ""}${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ""}</li>`).join("")}</ul></section>`;
+    }).join("");
+    setStructuredData({ "@context": "https://schema.org", "@type": "CollectionPage", name: "Today's Market Brief", description: "The day's top forex, gold, crypto, stock market and business headlines with sources credited.", url: SITE_URL + "/today", inLanguage: "en", isPartOf: { "@id": SITE_URL + "/#website" } });
+    view.innerHTML = `<article class="article-full brief">
+      <p class="hero-kicker">Daily brief · ${esc(briefDate)}</p>
+      <h2 class="article-title">Today's Market Brief</h2>
+      <p class="learn-intro">The day's top forex, gold (XAUUSD), crypto, stock market, business and finance headlines in one page — a summary of today's headlines from the publishers credited below, refreshed through the day. Bookmark this page and start here every morning.</p>
+      ${newsState === "loading" ? `<p class="news-status" role="status">Loading today's headlines…</p>` : ""}
+      ${shareBar("Today's Market Brief — forex, gold, crypto & stock headlines", "/today")}
+      ${groups || `<p class="empty">Headlines are loading — please check back in a moment.</p>`}
+      <p class="risk-note">Headlines and summaries belong to their publishers; follow each story for the full report. Education only — not financial advice, and no price predictions are made here.</p>
+      ${shareBar("Today's Market Brief — forex, gold, crypto & stock headlines", "/today")}
+      ${relatedLearn(null, ["l10", "l11", "l13", "l16"])}
+      ${relatedSections()}
+    </article>`;
+    $$("#view .section-more").forEach((b) => b.addEventListener("click", () => {
+      activeCategory = b.dataset.section;
+      renderChips();
+      navigate({ level: "view", name: "section", id: activeCategory }, "/" + CATEGORY_SLUGS[activeCategory]);
+    }));
+    bindShare(view);
   } else if (name === "learn") {
     view.innerHTML = `<section class="section">
-      <div class="section-head"><h2 class="section-title">Learn — Tips &amp; Tricks</h2></div>
-      <p class="learn-intro">Original, plain-language lessons on forex, gold, crypto and trading survival. No signals, no hype — just the concepts that keep beginners alive long enough to learn.</p>
+      <div class="section-head"><h2 class="section-title">Learn Forex &amp; Trading Free — Beginner Lessons</h2></div>
+      <p class="learn-intro">Original, plain-language lessons for beginners: forex trading step by step, what a pip is, gold (XAUUSD) basics, candlestick charts, Indian stock market basics, crypto safety and risk management. No signals, no hype — just the concepts that keep beginners alive long enough to learn.</p>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       <div class="grid">${LEARN_TOPICS.map((t) => `<article class="card learn-card" data-learn="${esc(t.id)}">
         <div class="card-body"><span class="cat-tag">${esc(t.tag)}</span>
         <h3 class="card-title">${esc(t.title)}</h3>
         <p class="card-excerpt">${esc(t.excerpt)}</p>
         <div class="card-foot"><span></span>${shareBar(t.title, learnPath(t))}</div></div></article>`).join("")}</div>
+      ${faqHtml(LEARN_FAQ)}
+      ${relatedSections()}
     </section>`;
     $$("#view .learn-card").forEach((c) => c.addEventListener("click", (e) => {
       if (e.target.closest(".share-wrap")) return;
@@ -677,8 +837,8 @@ function showView(name, articleId) {
     bindShare(view);
   } else if (name === "courses") {
     view.innerHTML = `<section class="section">
-      <div class="section-head"><h2 class="section-title">Free Courses</h2></div>
-      <p class="learn-intro">Hand-picked, genuinely free trading courses and resources. Each link goes to the original provider's website where you do the course. No affiliate links.</p>
+      <div class="section-head"><h2 class="section-title">Free Trading Courses for Beginners</h2></div>
+      <p class="learn-intro">Hand-picked, genuinely free trading courses: learn forex free with BabyPips, crypto with Binance Academy, and Indian stock markets with Zerodha Varsity. Each link goes to the original provider's website where you do the course. No affiliate links.</p>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       <div class="grid">${COURSES.map((c) => `<article class="card course-card" data-course="${esc(courseSlug(c))}">
         <div class="card-body">
@@ -690,6 +850,8 @@ function showView(name, articleId) {
           <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
           <div class="card-foot"><span></span>${shareBar(`${c.name} — free course by ${c.provider}`, coursePath(c))}</div>
         </div></article>`).join("")}</div>
+      ${faqHtml(COURSES_FAQ)}
+      ${relatedLearn(null, ["l13", "l14", "l18", "l19"])}
     </section>`;
     $$("#view .course-card").forEach((card) => card.addEventListener("click", (e) => {
       if (e.target.closest(".share-wrap") || e.target.closest("a")) return;
@@ -801,9 +963,40 @@ function showView(name, articleId) {
   window.scrollTo({ top: 0 });
 }
 
+
+/* Bookmark / Add-to-Home-Screen hint: tasteful, dismissible, public
+   pages only. Uses the browser install prompt when offered; otherwise
+   simply suggests bookmarking. Remembered dismissal, no nagging. */
+let deferredInstallPrompt = null;
+function initInstallHint() {
+  const bar = $("#installHint");
+  if (!bar) return;
+  let dismissed = false;
+  try { dismissed = localStorage.getItem("a4_install_hint_dismissed") === "1"; } catch { /* private mode */ }
+  const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+  if (dismissed || standalone) return;
+  const show = () => { if ($("#vaultApp").classList.contains("hidden")) bar.classList.remove("hidden"); };
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; show(); });
+  setTimeout(show, 20000);
+  $("#installHintBtn").addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch { /* dismissed */ }
+      deferredInstallPrompt = null;
+      bar.classList.add("hidden");
+    } else {
+      toast("Bookmark this page (Ctrl+D / browser menu) for daily forex & gold news");
+    }
+  });
+  $("#installHintClose").addEventListener("click", () => {
+    bar.classList.add("hidden");
+    try { localStorage.setItem("a4_install_hint_dismissed", "1"); } catch { /* ignore */ }
+  });
+}
+
 function initBlog() {
   renderChips();
-  const NAV_URLS = { home: "/", articles: "/news", learn: "/learn", courses: "/courses", about: "/about", social: "/social" };
+  const NAV_URLS = { home: "/", today: "/today", articles: "/news", learn: "/learn", courses: "/courses", about: "/about", social: "/social" };
   $$(".nav-btn").forEach((b) => b.addEventListener("click", () => {
     const name = b.dataset.nav;
     if (name === "home") { activeCategory = "All"; searchQuery = ""; $("#siteSearch").value = ""; renderChips(); navigate({ level: "home" }, "/"); }
@@ -824,6 +1017,7 @@ function initBlog() {
   const route = routeFromPath(location.pathname);
   replaceHistTop(route.state, location.pathname);
   applyRoute(route);
+  initInstallHint();
   loadLiveNews();
 }
 
