@@ -804,24 +804,33 @@ function folderIcon(name) {
   return `<svg class="folder-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 }
 
-// Decorative random-number strip on vault home (not real data).
-let tickerTimer = null;
-function tickerText() {
-  const g = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0");
-  return `${g()} · ${g()} · ${g()}`;
+// Decorative stock-style ticker on vault home. Random numbers only —
+// not real market data and never labelled as live prices.
+let tickerTimer = null, tickerFadeTimer = null;
+const tickerValues = [24381.55, 1874.20, 512.75];
+function renderTicker(el) {
+  el.innerHTML = tickerValues.map((v, i) => {
+    const delta = (Math.random() - 0.48) * (i === 0 ? 90 : i === 1 ? 14 : 6);
+    tickerValues[i] = Math.max(10, v + delta);
+    const pct = (delta / v) * 100;
+    const up = delta >= 0;
+    const price = tickerValues[i].toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `<span class="tick ${up ? "tick-up" : "tick-down"}">${price} <span class="tick-arrow">${up ? "▲" : "▼"}</span> ${up ? "+" : ""}${pct.toFixed(2)}%</span>`;
+  }).join("");
 }
 function startTicker() {
   const el = $("#randomTicker");
   if (!el || tickerTimer) return;
-  el.textContent = tickerText();
+  renderTicker(el);
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   tickerTimer = setInterval(() => {
     el.classList.add("tick-fade");
-    setTimeout(() => { el.textContent = tickerText(); el.classList.remove("tick-fade"); }, 450);
+    tickerFadeTimer = setTimeout(() => { renderTicker(el); el.classList.remove("tick-fade"); }, 350);
   }, 1800);
 }
 function stopTicker() {
   if (tickerTimer) { clearInterval(tickerTimer); tickerTimer = null; }
+  if (tickerFadeTimer) { clearTimeout(tickerFadeTimer); tickerFadeTimer = null; }
 }
 function renderVault() {
   setVaultMode();

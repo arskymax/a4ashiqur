@@ -70,6 +70,11 @@ if (keyField.getAttribute("autocomplete") !== "off") fail("key field autocomplet
 if (keyField.closest("form")) fail("key field inside a form");
 if (/password|key/i.test(keyField.getAttribute("name") || "")) fail("key field name hints password");
 ok("key entry is comment-style text field, no form, autocomplete off");
+if (q("#keyModalTitle").textContent.trim() !== "Enter Divine key") fail("key panel heading is not 'Enter Divine key'");
+if (!q(".key-panel .key-sub") || q(".key-panel .key-sub").textContent.trim() !== "Access the vault") fail("key panel subline is not 'Access the vault'");
+if (keyField.getAttribute("placeholder")) fail("key field still has a placeholder");
+if (q("#keySubmit").textContent.trim() !== "Access" || q("#keyCancel").textContent.trim() !== "Cancel") fail("key panel buttons are not Access/Cancel");
+ok("key panel card wording: one-line heading, 'Access the vault', empty input, Access/Cancel");
 if (!doc.querySelectorAll("#categoryChips .chip").length) fail("category chips did not render");
 if (!doc.querySelectorAll("#view .card").length) fail("no article cards rendered");
 ok(`blog renders (${doc.querySelectorAll("#view .card").length} article cards, ${doc.querySelectorAll("#categoryChips .chip").length} category chips)`);
@@ -116,6 +121,10 @@ if (folders.length !== 6) fail(`expected 5 work folders + Trash (6 total), found
 if (![...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Trash")) fail("Trash folder card missing");
 if ([...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Links")) fail("Links folder still present");
 ok(`vault opens with 5 work folders + Trash (6 total), no Links folder (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
+const ticks = doc.querySelectorAll("#randomTicker .tick");
+if (ticks.length !== 3 || ![...ticks].every((t) => /[▲▼]/.test(t.textContent) && /%/.test(t.textContent))) fail("stock-style ticker did not render 3 arrow/percent values");
+if (q("#randomTicker").getAttribute("aria-hidden") !== "true") fail("ticker is not aria-hidden decorative");
+ok("decorative stock-style ticker renders green/red arrow + percent values");
 
 // The vault must report its storage mode honestly.
 const modeText = (q("#vaultMode") && q("#vaultMode").textContent) || "";
