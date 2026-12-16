@@ -402,8 +402,11 @@ body {
 .folder-icon { line-height: 0; color: #cfe6ff; }
 .folder-svg { width: 26px; height: 26px; }
 .thumb .folder-svg { width: 22px; height: 22px; }
-.folder-card.trash-card { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
-.folder-card.trash-card .folder-count { margin-left: auto; }
+.folder-card.trash-card { border-style: dashed; }
+/* Subtle fade-in for vault cards/rows (no glow/particles) */
+@keyframes a4fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.folder-card, .item-row, .card { animation: a4fade 0.35s ease both; }
+@media (prefers-reduced-motion: reduce) { .folder-card, .item-row, .card { animation: none; } }
 .folder-card-name { font-weight: 700; font-size: 14px; }
 .folder-count { font-size: 11px; color: rgba(255, 255, 255, 0.8); }
 .folder-move { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; }

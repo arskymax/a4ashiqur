@@ -329,7 +329,7 @@ const VAULT_LOCAL_ENC_KEY = "a4ashiqur_vault_local_v2"; // encrypted local-only 
 const VAULT_CACHE_KEY = "oxomic_vault_cache_v1";   // encrypted cloud envelope cache (offline)
 const VAULT_PENDING_KEY = "oxomic_vault_pending_v1"; // "1" when a cloud save is waiting to sync
 const WORKING_FOLDER_NAME = "Working File"; // single place to rename this folder
-const DEFAULT_FOLDERS = [WORKING_FOLDER_NAME, "Photos", "Documents", "Notes", "Files", "Finance"];
+const DEFAULT_FOLDERS = [WORKING_FOLDER_NAME, "Photos", "Documents", "Notes", "Finance"]; // + Trash = 6 folders total
 let vault = null;
 let currentFolderId = null;
 let vaultQuery = "";
@@ -362,7 +362,7 @@ function normalizeVault(v) {
   // Removed folders (Links, Bookmarks, Contacts, Ideas): migrate every
   // item in them into Notes as a readable note, preserving all content.
   // Idempotent: folders are gone and items are notes after one run.
-  const REMOVED = ["Links", "Bookmarks", "Contacts", "Ideas"];
+  const REMOVED = ["Links", "Bookmarks", "Contacts", "Ideas", "Files"];
   const removedFolders = v.folders.filter((f) => REMOVED.includes(f.name) && !f.parentId);
   const convertToNote = (item) => {
     if (item.type === "note") return;
@@ -400,9 +400,22 @@ function normalizeVault(v) {
         for (const f of v.folders) if (f.parentId === cur) queue.push(f.id);
       }
     }
+    let workingFolder = v.folders.find((f) => f.name === WORKING_FOLDER_NAME && !f.parentId);
+    if (!workingFolder) {
+      workingFolder = { id: "working-" + Math.random().toString(36).slice(2, 9), name: WORKING_FOLDER_NAME };
+      v.folders.push(workingFolder);
+    }
+    const filesIds = new Set();
+    for (const rf of removedFolders.filter((f) => f.name === "Files")) {
+      const queue = [rf.id];
+      while (queue.length) { const cur = queue.shift(); if (filesIds.has(cur)) continue; filesIds.add(cur);
+        for (const f of v.folders) if (f.parentId === cur) queue.push(f.id); }
+    }
     for (const item of v.items) {
-      if (removedIds.has(item.folderId)) { convertToNote(item); item.folderId = notesFolder.id; }
-      if (item.originalFolderId && removedIds.has(item.originalFolderId)) item.originalFolderId = notesFolder.id;
+      if (filesIds.has(item.folderId)) item.folderId = workingFolder.id; // keep item type/content
+      else if (removedIds.has(item.folderId)) { convertToNote(item); item.folderId = notesFolder.id; }
+      if (item.originalFolderId && filesIds.has(item.originalFolderId)) item.originalFolderId = workingFolder.id;
+      else if (item.originalFolderId && removedIds.has(item.originalFolderId)) item.originalFolderId = notesFolder.id;
     }
     v.folders = v.folders.filter((f) => !removedIds.has(f.id));
     changed = true;
@@ -815,7 +828,7 @@ function renderVault() {
   }).join("") + `<div class="folder-card trash-card" data-id="${TRASH_ID}">
       <span class="folder-icon">${folderIcon("Trash")}</span>
       <span class="folder-card-name">Trash</span>
-      <span class="folder-count">${trashItems().length} item${trashItems().length === 1 ? "" : "s"} · auto-deletes after 30 days</span>
+      <span class="folder-count">${trashItems().length} item${trashItems().length === 1 ? "" : "s"} · 30-day auto-delete</span>
     </div>`;
   $$("#folderGrid .folder-card").forEach((c) => c.addEventListener("click", (e) => {
     if (e.target.closest("[data-move]")) return;

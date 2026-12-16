@@ -106,10 +106,10 @@ ok("wrong key rejected with attempt count");
 if (!await tryUnlock(testKey)) fail("correct key did not reopen the vault");
 if (!q("#blogApp").classList.contains("hidden")) fail("blog still visible after vault opened");
 const folders = doc.querySelectorAll("#folderGrid .folder-card");
-if (folders.length !== 7) fail(`expected 6 work folders + Trash, found ${folders.length} cards`);
+if (folders.length !== 6) fail(`expected 5 work folders + Trash (6 total), found ${folders.length} cards`);
 if (![...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Trash")) fail("Trash folder card missing");
 if ([...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Links")) fail("Links folder still present");
-ok(`vault opens with 6 work folders + Trash, no Links folder (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
+ok(`vault opens with 5 work folders + Trash (6 total), no Links folder (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
 
 // The vault must report its storage mode honestly.
 const modeText = (q("#vaultMode") && q("#vaultMode").textContent) || "";
@@ -205,7 +205,7 @@ window.history.back(); // folder -> vault home
 await wait(200);
 if (!q("#folderView").classList.contains("hidden")) fail("back from folder did not return to vault home");
 if (q("#vaultApp").classList.contains("hidden")) fail("vault closed too early on folder back");
-if (doc.querySelectorAll("#folderGrid .folder-card").length !== 7) fail("vault home folders missing after folder back");
+if (doc.querySelectorAll("#folderGrid .folder-card").length !== 6) fail("vault home folders missing after folder back");
 ok("back: folder -> vault home");
 window.history.back(); // vault home -> blog, vault locks
 await wait(200);

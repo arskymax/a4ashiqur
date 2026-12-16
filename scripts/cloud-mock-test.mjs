@@ -126,10 +126,10 @@ async function unlock(doc, keyVal) {
   q("#keySubmit").click();
   for (let i = 0; i < 100; i++) {
     await new Promise((r) => setTimeout(r, 50));
-    if (doc.querySelectorAll("#folderGrid .folder-card").length === 7) return true;
+    if (doc.querySelectorAll("#folderGrid .folder-card").length === 6) return true;
     if (!q("#vaultApp").classList.contains("hidden") && q("#keyError") && !q("#keyError").classList.contains("hidden") && q("#keyModal").classList.contains("hidden") === false) return false;
   }
-  return doc.querySelectorAll("#folderGrid .folder-card").length === 7;
+  return doc.querySelectorAll("#folderGrid .folder-card").length === 6;
 }
 
 // Existing-format cloud vault (as created by the old build): 10 folders
@@ -145,6 +145,7 @@ async function unlock(doc, keyVal) {
     { id:"bm1", folderId:"f5", type:"link", title:"Bookmark site", url:"https://bookmark.example.com", pinned:false, createdAt:7 },
     { id:"ct1", folderId:"f6", type:"contact", title:"Rahim", name:"Rahim", phone:"9876543210", email:"rahim@example.com", pinned:false, createdAt:8 },
     { id:"id1", folderId:"f9", type:"note", title:"Big idea", body:"idea body www.example.org/plan", pinned:false, createdAt:9 },
+    { id:"fl1", folderId:"f7", type:"file", title:"old file", fileName:"old.pdf", mime:"application/pdf", dataUrl:"data:application/pdf;base64,AA==", pinned:false, createdAt:10 },
     { id:"pi1", folderId:"f0", type:"note", title:"person data", body:"in working file", pinned:false, createdAt:6 },
     { id:"trashfile", folderId:"f3", originalFolderId:"f3", type:"file", title:"trashed file", fileName:"x.bin", mime:"application/octet-stream", storagePath:"files/trashfile", iv:"AAAA", pinned:false, createdAt:5, deletedAt: Date.now()-1000 },
   ]};
@@ -161,9 +162,9 @@ async function unlock(doc, keyVal) {
   if (!await unlock(doc, testKey)) fail("cloud-mode unlock did not open the vault in jsdom");
   const folderNames = [...doc.querySelectorAll("#folderGrid .folder-card-name")].map(e=>e.textContent);
   if (folderNames.includes("Links")) fail("Links folder still present after migration");
-  if (folderNames.length !== 7 || !folderNames.includes("Trash")) fail("expected 6 work folders + Trash after migration, got "+folderNames.join(","));
-  for (const gone of ["Links","Bookmarks","Contacts","Ideas"]) if (folderNames.includes(gone)) fail(gone+" folder still present");
-  ok("Links/Bookmarks/Contacts/Ideas removed, 6 work folders + Trash remain");
+  if (folderNames.length !== 6 || !folderNames.includes("Trash")) fail("expected 5 work folders + Trash (6 total) after migration, got "+folderNames.join(","));
+  for (const gone of ["Links","Bookmarks","Contacts","Ideas","Files"]) if (folderNames.includes(gone)) fail(gone+" folder still present");
+  ok("Links/Bookmarks/Contacts/Ideas removed, 5 work folders + Trash (6 total) remain");
   {
     const mig = await C.decryptJson(testKey, store.row.ciphertext);
     const notesId = mig.value.folders.find(f=>f.name==="Notes").id;
@@ -176,6 +177,11 @@ async function unlock(doc, keyVal) {
     const bm = mig.value.items.find(i=>i.id==="bm1");
     if (!bm.body.includes("https://bookmark.example.com")) fail("bookmark URL lost in migration");
     ok("removed-folder items migrated to Notes preserving content");
+    const wf = mig.value.folders.find(f=>f.name==="Working File");
+    const fl = mig.value.items.find(i=>i.id==="fl1");
+    if (!wf || !fl || fl.folderId!==wf.id || fl.type!=="file") fail("Files item not migrated to Working File: "+JSON.stringify(fl));
+    if (mig.value.folders.some(f=>f.name==="Files")) fail("Files folder still present");
+    ok("Files items migrated to Working File, Files folder removed");
   }
   // migrated link item is now a note in Notes, URL in body, clickable
   const notesCard = [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Notes");
