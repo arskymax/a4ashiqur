@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/2006/sitemap">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- Sections, original lessons, course pages and static pages. Individual
        live-news stories have /news/<category>/<slug> URLs but roll off the
        feed within days, so they are discovered via internal links instead
