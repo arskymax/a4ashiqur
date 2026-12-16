@@ -20,7 +20,12 @@ A fast, mobile-first news site with:
 - Learn section: original tips & tricks lessons (basics, risk management, psychology, chart reading, gold, crypto, glossary) with a clear risk disclaimer — education only, no signals
 - Free Courses section: curated genuinely-free courses (BabyPips, IG Academy, Binance Academy, Zerodha Varsity and more) linking to the original providers, no affiliate links
 - Privacy Policy, Terms, Contact and Disclaimer pages, and reserved ad slots (collapsed until an ad network is connected)
-- Social share buttons for X, Facebook, WhatsApp, Telegram and Instagram
+- Addressable URLs like a real news site: stories at `/news/<category>/<slug>`,
+  lessons at `/learn/<slug>`, courses at `/courses/<slug>`, sections at
+  `/forex`, `/gold`, `/crypto` etc. — shared links open the exact story,
+  with a proper social preview card (headline, summary, image)
+- Share buttons on every story, lesson and course (native share sheet on
+  mobile; WhatsApp / Telegram / X / Facebook / copy-link fallback)
 - A dark, app-like layout on mobile and a clean layout on desktop
 - Brand assets in [`brand/`](brand/) — logo (SVG + PNG), wide logo and social image
 

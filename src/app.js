@@ -42,27 +42,32 @@ function toast(msg) {
    edit panel -> viewer/folder, article -> list/home.
    At the public home top level nothing is pushed, so back behaves
    normally and leaves the site. */
-let histStack = [{ level: "home" }];
+let histStack = [{ level: "home", url: "/" }];
+let histIndex = 0;
 let suppressPop = false;
 let currentView = "home";
-function pushHist(state) {
-  histStack.push(state);
-  try { history.pushState({ a4: state }, "", location.pathname + location.search); } catch { /* file:// etc. */ }
+function pushHist(state, url) {
+  const entry = { ...state, url: url || state.url || location.pathname };
+  histStack = histStack.slice(0, histIndex + 1);
+  histStack.push(entry);
+  histIndex = histStack.length - 1;
+  try { history.pushState({ a4: entry, idx: histIndex }, "", entry.url); } catch { /* file:// etc. */ }
 }
-function replaceHistTop(state) {
-  histStack[histStack.length - 1] = state;
-  try { history.replaceState({ a4: state }, "", location.pathname + location.search); } catch { /* ignore */ }
+function replaceHistTop(state, url) {
+  const entry = { ...state, url: url || state.url || (histStack[histIndex] && histStack[histIndex].url) || location.pathname };
+  histStack[histIndex] = entry;
+  try { history.replaceState({ a4: entry, idx: histIndex }, "", entry.url); } catch { /* ignore */ }
 }
 function goBack() {
-  if (histStack.length > 1) { history.back(); return true; }
+  if (histIndex > 0) { history.back(); return true; }
   return false;
 }
 function unwindToHome() {
-  if (histStack.length > 1) {
+  if (histIndex > 0) {
+    const n = histIndex;
     suppressPop = true;
     setTimeout(() => { suppressPop = false; }, 300);
-    const n = histStack.length - 1;
-    histStack = [{ level: "home" }];
+    histIndex = 0;
     history.go(-n);
   }
 }
@@ -76,13 +81,17 @@ function applyHist(state) {
     if (vaultOpen) closeVault(); else showView("home");
   } else if (state.level === "view") {
     if (vaultOpen) closeVault();
-    showView(state.name);
+    if (state.name === "section") { activeCategory = state.id; renderChips(); showView("home"); }
+    else showView(state.name, state.id);
   } else if (state.level === "article") {
     if (vaultOpen) closeVault();
     showView("article", state.id);
   } else if (state.level === "learn") {
     if (vaultOpen) closeVault();
     showView("learn-article", state.id);
+  } else if (state.level === "course") {
+    if (vaultOpen) closeVault();
+    showView("course-article", state.id);
   } else if (state.level === "vault") {
     if (!vaultOpen) { showView("home"); return; }
     currentFolderId = null;
@@ -99,13 +108,153 @@ function applyHist(state) {
 }
 window.__a4HistStack = () => histStack.map((s) => s.level);
 function initHistory() {
-  try { history.replaceState({ a4: { level: "home" } }, "", location.pathname + location.search); } catch { /* ignore */ }
-  window.addEventListener("popstate", () => {
+  try { history.replaceState({ a4: { level: "home", url: "/" }, idx: 0 }, "", location.pathname + location.search); } catch { /* ignore */ }
+  window.addEventListener("popstate", (e) => {
     if (suppressPop) { suppressPop = false; return; }
-    if (histStack.length > 1) histStack.pop();
-    applyHist(histStack[histStack.length - 1]);
+    const st = e.state && e.state.a4;
+    if (st) {
+      histIndex = typeof e.state.idx === "number" ? e.state.idx : histIndex;
+      histStack[histIndex] = st;
+      applyHist(st);
+    } else {
+      // No state (e.g. first entry): derive the view from the URL.
+      histIndex = 0;
+      const route = routeFromPath(location.pathname);
+      histStack[0] = route.state;
+      applyRoute(route);
+    }
   });
 }
+
+
+/* ================= Addressable URLs + sharing =================
+   Every story/lesson/course has its own clean URL like a real news
+   site: /news/forex/<slug>, /learn/<slug>, /courses/<slug>, sections
+   /forex /gold /crypto ... and /privacy /terms /about etc.
+   News slugs end with a short stable hash of the source link, so a
+   shared link keeps finding the same story as the feed rolls.
+   The private area deliberately has NO URL. */
+function slugify(text, max = 64) {
+  const s = String(text || "").replace(/<[^>]*>/g, " ").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/g, "");
+  return s || "story";
+}
+function stableHash(str) {
+  let h = 5381;
+  const s = String(str || "");
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36).padStart(6, "0").slice(-6);
+}
+const CATEGORY_SLUGS = { "Forex": "forex", "Gold": "gold", "Stock Market": "stock-market", "Finance": "finance", "Crypto": "crypto", "World": "world", "Business": "business" };
+const SLUG_CATEGORIES = Object.fromEntries(Object.entries(CATEGORY_SLUGS).map(([k, v]) => [v, k]));
+function articleSlug(a) {
+  return a.slug || `${slugify(a.title)}-${a.live ? stableHash(a.link || a.title) : a.id}`;
+}
+function articlePath(a) {
+  return `/news/${CATEGORY_SLUGS[a.category] || "finance"}/${articleSlug(a)}`;
+}
+function learnSlug(t) { return slugify(t.title); }
+function learnPath(t) { return `/learn/${learnSlug(t)}`; }
+function courseSlug(c) { return slugify(`${c.name} ${c.provider}`); }
+function coursePath(c) { return `/courses/${courseSlug(c)}`; }
+function findArticle(slugOrId) {
+  const all = [...(liveNews || []), ...window.ARTICLES];
+  return all.find((a) => a.id === slugOrId || articleSlug(a) === slugOrId) || null;
+}
+function setMeta(title, description, path, image) {
+  document.title = title;
+  const desc = String(description || "").slice(0, 300);
+  const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el && val) el.setAttribute(attr, val); };
+  set('meta[name="description"]', "content", desc);
+  set('link[rel="canonical"]', "href", SITE_URL + path);
+  set('meta[property="og:title"]', "content", title);
+  set('meta[property="og:description"]', "content", desc);
+  set('meta[property="og:url"]', "content", SITE_URL + path);
+  if (image) { set('meta[property="og:image"]', "content", image); set('meta[name="twitter:image"]', "content", image); }
+  set('meta[name="twitter:title"]', "content", title);
+  set('meta[name="twitter:description"]', "content", desc);
+}
+const HOME_META = ["a4ashiqur — Daily News, Forex, Gold, Finance & Research", "a4ashiqur — daily news, forex, gold, finance and research by Ashiqur."];
+
+function shareBar(title, path) {
+  const url = SITE_URL + path;
+  const text = `${title} — via ${SITE_NAME}`;
+  const enc = encodeURIComponent;
+  return `<div class="share-wrap">
+    <button type="button" class="share-btn" data-share-title="${esc(title)}" data-share-url="${esc(url)}" aria-label="Share: ${esc(title)}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span>Share</span>
+    </button>
+    <div class="share-menu hidden" role="menu">
+      <a href="https://wa.me/?text=${enc(text + " " + url)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+      <a href="https://t.me/share/url?url=${enc(url)}&text=${enc(text)}" target="_blank" rel="noopener noreferrer">Telegram</a>
+      <a href="https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}" target="_blank" rel="noopener noreferrer">X</a>
+      <a href="https://www.facebook.com/sharer/sharer.php?u=${enc(url)}" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <button type="button" class="share-copy" data-copy-url="${esc(url)}">Copy link</button>
+    </div>
+  </div>`;
+}
+function bindShare(root) {
+  $$(".share-btn", root).forEach((b) => {
+    if (b.dataset.shareBound) return;
+    b.dataset.shareBound = "1";
+    b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const title = b.dataset.shareTitle;
+    const url = b.dataset.shareUrl;
+    if (navigator.share) {
+      try { await navigator.share({ title, text: `${title} — via ${SITE_NAME}`, url }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; /* fall through to menu */ }
+    }
+    const menu = b.parentElement.querySelector(".share-menu");
+    const wasHidden = menu.classList.contains("hidden");
+    $$(".share-menu", document).forEach((m) => m.classList.add("hidden"));
+    if (wasHidden) menu.classList.remove("hidden");
+    });
+  });
+  $$(".share-copy", root).forEach((b) => { if (b.dataset.shareBound) return; b.dataset.shareBound = "1"; b.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(b.dataset.copyUrl); toast("Link copied"); }
+    catch { toast(b.dataset.copyUrl); }
+    b.closest(".share-menu").classList.add("hidden");
+  }); });
+  $$(".share-menu a", root).forEach((a) => { if (a.dataset.shareBound) return; a.dataset.shareBound = "1"; a.addEventListener("click", (e) => {
+    e.stopPropagation();
+    a.closest(".share-menu").classList.add("hidden");
+  }); });
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".share-wrap")) $$(".share-menu").forEach((m) => m.classList.add("hidden"));
+});
+
+function routeFromPath(pathname) {
+  const seg = String(pathname || "/").split("/").filter(Boolean).map((s) => { try { return decodeURIComponent(s); } catch { return s; } });
+  if (!seg.length) return { state: { level: "home", url: "/" }, view: "home" };
+  const [a, b, c] = seg;
+  if (a === "news" && !b) return { state: { level: "view", name: "articles", url: "/news" }, view: "articles" };
+  if (a === "news" && b && c) return { state: { level: "article", id: c, url: pathname }, view: "article", id: c };
+  if (a === "news" && b && SLUG_CATEGORIES[b]) return { state: { level: "view", name: "section", id: SLUG_CATEGORIES[b], url: "/" + b }, view: "section", category: SLUG_CATEGORIES[b] };
+  if (SLUG_CATEGORIES[a] && !b) return { state: { level: "view", name: "section", id: SLUG_CATEGORIES[a], url: "/" + a }, view: "section", category: SLUG_CATEGORIES[a] };
+  if (a === "learn" && !b) return { state: { level: "view", name: "learn", url: "/learn" }, view: "learn" };
+  if (a === "learn" && b) return { state: { level: "learn", id: b, url: pathname }, view: "learn-article", id: b };
+  if (a === "courses" && !b) return { state: { level: "view", name: "courses", url: "/courses" }, view: "courses" };
+  if (a === "courses" && b) return { state: { level: "course", id: b, url: pathname }, view: "course-article", id: b };
+  if (["about", "privacy", "terms", "contact", "disclaimer", "social"].includes(a) && !b) {
+    return { state: { level: "view", name: a, url: "/" + a }, view: a };
+  }
+  return { state: { level: "view", name: "notfound", url: pathname }, view: "notfound" };
+}
+function applyRoute(route) {
+  if (route.view === "section") { activeCategory = route.category; renderChips(); showView("home"); }
+  else if (route.view === "home") { activeCategory = "All"; renderChips(); showView("home"); }
+  else showView(route.view, route.id);
+}
+function navigate(state, url) {
+  pushHist(state, url);
+  applyHist(histStack[histIndex]);
+}
+window.__a4Route = routeFromPath;
+window.__a4ArticlePath = articlePath;
 
 /* ================= Blog ================= */
 const CATEGORIES = ["All", "Forex", "Gold", "Stock Market", "Finance", "Crypto", "World", "Business"];
@@ -114,6 +263,7 @@ const GOLD_RE = /\b(gold|xauusd|xau\/usd|bullion)\b/i;
 const isGold = (a) => GOLD_RE.test(`${a.title} ${a.excerpt}`);
 let activeCategory = "All";
 let searchQuery = "";
+let currentArticleSlug = null;
 
 // Live news from /api/news (public RSS aggregation, headline + short
 // summary + source link). Until it loads — or if it ever fails — the
@@ -153,6 +303,8 @@ async function loadLiveNews() {
     if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("no items");
     liveNews = data.items.map((n, i) => ({
       id: "live-" + i,
+      slug: `${slugify(n.title)}-${stableHash(n.link || n.title)}`,
+      publishedAt: n.publishedAt || "",
       live: true,
       category: n.category || "Finance",
       title: String(n.title || ""),
@@ -171,6 +323,7 @@ async function loadLiveNews() {
     newsState = "fallback";
   }
   if (currentView === "home" || currentView === "articles") showView(currentView);
+  else if (currentView === "article" && currentArticleSlug) showView("article", currentArticleSlug);
 }
 
 function renderChips() {
@@ -180,7 +333,8 @@ function renderChips() {
   $$("#categoryChips .chip").forEach((b) => b.addEventListener("click", () => {
     activeCategory = b.dataset.cat;
     renderChips();
-    showView("home");
+    if (activeCategory === "All") navigate({ level: "home" }, "/");
+    else navigate({ level: "view", name: "section", id: activeCategory }, "/" + CATEGORY_SLUGS[activeCategory]);
   }));
 }
 
@@ -191,7 +345,7 @@ function articleCard(a) {
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="card-title">${esc(a.title)}</h3>
       <p class="card-excerpt">${esc(a.excerpt)}</p>
-      <p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>
+      <div class="card-foot"><p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>${shareBar(a.title, articlePath(a))}</div>
     </div>
   </article>`;
 }
@@ -206,7 +360,7 @@ function streamRow(a) {
     <div class="stream-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="stream-title">${esc(a.title)}</h3>
-      <p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>
+      <div class="card-foot"><p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>${shareBar(a.title, articlePath(a))}</div>
     </div>
   </article>`;
 }
@@ -337,6 +491,16 @@ const COURSES = [
 
 function showView(name, articleId) {
   currentView = name;
+  if (name !== "article") currentArticleSlug = null;
+  if (name === "home") {
+    if (activeCategory === "All") setMeta(HOME_META[0], HOME_META[1], "/");
+    else setMeta(`${activeCategory} News — ${SITE_NAME}`, `Latest ${activeCategory.toLowerCase()} news, updated through the day on ${SITE_NAME}.`, "/" + CATEGORY_SLUGS[activeCategory]);
+  } else if (name === "articles") setMeta(`Latest News — ${SITE_NAME}`, "All the latest forex, gold, crypto, finance and world headlines on a4ashiqur.", "/news");
+  else if (name === "learn") setMeta(`Learn Trading — Tips & Tricks | ${SITE_NAME}`, "Free plain-language trading lessons: forex basics, risk management, chart reading and psychology.", "/learn");
+  else if (name === "courses") setMeta(`Free Trading Courses | ${SITE_NAME}`, "Hand-picked genuinely free forex, crypto and stock trading courses with honest reviews.", "/courses");
+  else if (["about", "privacy", "terms", "contact", "disclaimer", "social"].includes(name)) {
+    setMeta(`${name[0].toUpperCase() + name.slice(1)} — ${SITE_NAME}`, HOME_META[1], "/" + name);
+  }
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === name));
   const view = $("#view");
   if (name === "home") {
@@ -370,7 +534,7 @@ function showView(name, articleId) {
     $$("#view .section-more").forEach((b) => b.addEventListener("click", () => {
       activeCategory = b.dataset.section;
       renderChips();
-      showView("home");
+      navigate({ level: "view", name: "section", id: activeCategory }, "/" + CATEGORY_SLUGS[activeCategory]);
     }));
   } else if (name === "articles") {
     const list = filteredArticles();
@@ -378,19 +542,51 @@ function showView(name, articleId) {
       ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories match your search.</p>`}
       </section>`;
   } else if (name === "article") {
-    const a = currentArticles().find((x) => x.id === articleId);
-    if (!a) return showView("home");
-    view.innerHTML = `<article class="article-full">
-      <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
-      <span class="cat-tag">${esc(a.category)}</span>
-      <h2 class="article-title">${esc(a.title)}</h2>
-      <p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>
-      <img class="article-img" src="${esc(a.image)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
-      ${a.body.map((p) => `<p>${esc(p)}</p>`).join("")}
-      ${a.live && a.link ? `<p class="source-line">Source: ${esc(a.source)}</p>
-      <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
-    </article>`;
-    $("#backHome").addEventListener("click", () => { if (!goBack()) showView("home"); });
+    currentArticleSlug = articleId;
+    const a = findArticle(articleId);
+    if (!a) {
+      if (newsState === "loading") {
+        view.innerHTML = `<article class="article-full"><p class="news-status" role="status">Loading this story…</p></article>`;
+      } else {
+        const latest = currentArticles().slice(0, 6);
+        view.innerHTML = `<section class="section">
+          <h2 class="section-title">This story has moved</h2>
+          <p class="learn-intro">News moves fast — this story has rolled off the live feed. Here is the latest instead:</p>
+          <div class="stream">${latest.map(streamRow).join("")}</div>
+        </section>`;
+        bindShare(view);
+      }
+    } else {
+      const path = articlePath(a);
+      setMeta(`${a.title} — ${SITE_NAME}`, a.excerpt || a.title, path, a.image);
+      const published = a.publishedAt ? new Date(a.publishedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : a.date;
+      view.innerHTML = `<article class="article-full">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <button type="button" data-crumb="/">Home</button> <span aria-hidden="true">/</span>
+          <button type="button" data-crumb="/news">News</button> <span aria-hidden="true">/</span>
+          <button type="button" data-crumb="/${CATEGORY_SLUGS[a.category] || "finance"}">${esc(a.category)}</button>
+          ${a.source ? `<span aria-hidden="true">/</span> <span class="crumb-source">${esc(a.source)}</span>` : ""}
+        </nav>
+        <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
+        <span class="cat-tag">${esc(a.category)}</span>
+        <h2 class="article-title">${esc(a.title)}</h2>
+        <p class="byline">${a.source ? `<strong>${esc(a.source)}</strong> · ` : ""}${esc(published)}${a.read && !a.source ? " · " + esc(a.read) : ""}</p>
+        ${shareBar(a.title, path)}
+        <img class="article-img" src="${esc(a.image)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
+        ${a.body.map((p) => `<p>${esc(p)}</p>`).join("")}
+        ${a.live && a.link ? `<p class="source-line">Source: ${esc(a.source)}</p>
+        <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
+        ${shareBar(a.title, path)}
+      </article>`;
+      $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "home" }, "/"); });
+      $$("#view [data-crumb]").forEach((b) => b.addEventListener("click", () => {
+        const p = b.dataset.crumb;
+        if (p === "/") { activeCategory = "All"; renderChips(); navigate({ level: "home" }, "/"); }
+        else if (p === "/news") navigate({ level: "view", name: "articles" }, "/news");
+        else { activeCategory = SLUG_CATEGORIES[p.slice(1)]; renderChips(); navigate({ level: "view", name: "section", id: activeCategory }, p); }
+      }));
+      bindShare(view);
+    }
   } else if (name === "learn") {
     view.innerHTML = `<section class="section">
       <div class="section-head"><h2 class="section-title">Learn — Tips &amp; Tricks</h2></div>
@@ -399,26 +595,38 @@ function showView(name, articleId) {
       <div class="grid">${LEARN_TOPICS.map((t) => `<article class="card learn-card" data-learn="${esc(t.id)}">
         <div class="card-body"><span class="cat-tag">${esc(t.tag)}</span>
         <h3 class="card-title">${esc(t.title)}</h3>
-        <p class="card-excerpt">${esc(t.excerpt)}</p></div></article>`).join("")}</div>
+        <p class="card-excerpt">${esc(t.excerpt)}</p>
+        <div class="card-foot"><span></span>${shareBar(t.title, learnPath(t))}</div></div></article>`).join("")}</div>
     </section>`;
-    $$("#view .learn-card").forEach((c) => c.addEventListener("click", () => { pushHist({ level: "learn", id: c.dataset.learn }); showView("learn-article", c.dataset.learn); }));
+    $$("#view .learn-card").forEach((c) => c.addEventListener("click", (e) => {
+      if (e.target.closest(".share-wrap")) return;
+      const t = LEARN_TOPICS.find((x) => x.id === c.dataset.learn);
+      navigate({ level: "learn", id: learnSlug(t) }, learnPath(t));
+    }));
+    bindShare(view);
   } else if (name === "learn-article") {
-    const t = LEARN_TOPICS.find((x) => x.id === articleId);
-    if (!t) return showView("learn");
+    const t = LEARN_TOPICS.find((x) => x.id === articleId || learnSlug(x) === articleId);
+    if (!t) return showView("notfound");
+    setMeta(`${t.title} — Learn | ${SITE_NAME}`, t.excerpt, learnPath(t));
     view.innerHTML = `<article class="article-full">
       <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
+      <nav class="breadcrumb" aria-label="Breadcrumb"><button type="button" data-crumb-home>Home</button> <span aria-hidden="true">/</span> <span class="crumb-source">Learn</span></nav>
       <span class="cat-tag">${esc(t.tag)}</span>
       <h2 class="article-title">${esc(t.title)}</h2>
+      ${shareBar(t.title, learnPath(t))}
       ${t.body.map((p) => `<p>${esc(p)}</p>`).join("")}
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      ${shareBar(t.title, learnPath(t))}
     </article>`;
-    $("#backHome").addEventListener("click", () => { if (!goBack()) showView("learn"); });
+    $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "learn" }, "/learn"); });
+    $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
+    bindShare(view);
   } else if (name === "courses") {
     view.innerHTML = `<section class="section">
       <div class="section-head"><h2 class="section-title">Free Courses</h2></div>
       <p class="learn-intro">Hand-picked, genuinely free trading courses and resources. Each link goes to the original provider's website where you do the course. No affiliate links.</p>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
-      <div class="grid">${COURSES.map((c) => `<article class="card course-card">
+      <div class="grid">${COURSES.map((c) => `<article class="card course-card" data-course="${esc(courseSlug(c))}">
         <div class="card-body">
           <span class="cat-tag">${esc(c.topic)}</span> <span class="cat-tag level-tag">${esc(c.level)}</span>
           <h3 class="card-title">${esc(c.name)}</h3>
@@ -426,8 +634,43 @@ function showView(name, articleId) {
           <p class="card-excerpt">${esc(c.covers)}</p>
           <p class="course-review">${esc(c.review)}</p>
           <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
+          <div class="card-foot"><span></span>${shareBar(`${c.name} — free course by ${c.provider}`, coursePath(c))}</div>
         </div></article>`).join("")}</div>
     </section>`;
+    $$("#view .course-card").forEach((card) => card.addEventListener("click", (e) => {
+      if (e.target.closest(".share-wrap") || e.target.closest("a")) return;
+      navigate({ level: "course", id: card.dataset.course }, "/courses/" + card.dataset.course);
+    }));
+    bindShare(view);
+  } else if (name === "course-article") {
+    const c = COURSES.find((x) => courseSlug(x) === articleId);
+    if (!c) return showView("notfound");
+    setMeta(`${c.name} — Free Course by ${c.provider} | ${SITE_NAME}`, c.covers, coursePath(c));
+    view.innerHTML = `<article class="article-full">
+      <nav class="breadcrumb" aria-label="Breadcrumb"><button type="button" data-crumb-home>Home</button> <span aria-hidden="true">/</span> <button type="button" data-crumb-courses>Free Courses</button> <span aria-hidden="true">/</span> <span class="crumb-source">${esc(c.provider)}</span></nav>
+      <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
+      <span class="cat-tag">${esc(c.topic)}</span> <span class="cat-tag level-tag">${esc(c.level)}</span>
+      <h2 class="article-title">${esc(c.name)}</h2>
+      <p class="byline">by <strong>${esc(c.provider)}</strong> · Free course</p>
+      ${shareBar(`${c.name} — free course by ${c.provider}`, coursePath(c))}
+      <p>${esc(c.covers)}</p>
+      <p class="course-review">${esc(c.review)}</p>
+      <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
+      <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+    </article>`;
+    $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "courses" }, "/courses"); });
+    $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
+    $$("#view [data-crumb-courses]").forEach((b) => b.addEventListener("click", () => navigate({ level: "view", name: "courses" }, "/courses")));
+    bindShare(view);
+  } else if (name === "notfound") {
+    setMeta(`Page not found — ${SITE_NAME}`, HOME_META[1], location.pathname);
+    const latest = currentArticles().slice(0, 6);
+    view.innerHTML = `<section class="section">
+      <h2 class="section-title">Page not found</h2>
+      <p class="learn-intro">That page does not exist (or the story has moved). Here is the latest news instead:</p>
+      <div class="stream">${latest.map(streamRow).join("")}</div>
+    </section>`;
+    bindShare(view);
   } else if (name === "about") {
     view.innerHTML = `<section class="section about">
       <h2 class="section-title">About ${SITE_NAME}</h2>
@@ -488,22 +731,36 @@ function showView(name, articleId) {
       catch { toast(SITE_URL); }
     });
   }
-  $$("#view .card[data-id]").forEach((c) => c.addEventListener("click", () => { pushHist({ level: "article", id: c.dataset.id }); showView("article", c.dataset.id); }));
+  bindShare(view);
+  $$("#view .card[data-id]").forEach((c) => c.addEventListener("click", (e) => {
+    if (e.target.closest(".share-wrap")) return;
+    const a = findArticle(c.dataset.id);
+    if (a) navigate({ level: "article", id: articleSlug(a) }, articlePath(a));
+  }));
   window.scrollTo({ top: 0 });
 }
 
 function initBlog() {
   renderChips();
+  const NAV_URLS = { home: "/", articles: "/news", learn: "/learn", courses: "/courses", about: "/about", social: "/social" };
   $$(".nav-btn").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.nav === "home") { unwindToHome(); showView("home"); }
-    else { pushHist({ level: "view", name: b.dataset.nav }); showView(b.dataset.nav); }
+    const name = b.dataset.nav;
+    if (name === "home") { activeCategory = "All"; searchQuery = ""; $("#siteSearch").value = ""; renderChips(); navigate({ level: "home" }, "/"); }
+    else navigate({ level: "view", name }, NAV_URLS[name]);
   }));
-  const runSearch = () => { searchQuery = $("#siteSearch").value; showView("home"); };
+  const runSearch = () => {
+    searchQuery = $("#siteSearch").value;
+    if (currentView !== "home") replaceHistTop({ level: "home" }, "/");
+    showView("home");
+  };
   $("#siteSearchBtn").addEventListener("click", runSearch);
   $("#siteSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
-  $("#siteSearch").addEventListener("input", () => { searchQuery = $("#siteSearch").value; showView("home"); });
-  $$(".footer-links [data-page]").forEach((b) => b.addEventListener("click", () => { pushHist({ level: "view", name: b.dataset.page }); showView(b.dataset.page); }));
-  showView("home");
+  $("#siteSearch").addEventListener("input", runSearch);
+  $$(".footer-links [data-page]").forEach((b) => b.addEventListener("click", () => navigate({ level: "view", name: b.dataset.page }, "/" + b.dataset.page)));
+  // Open at the URL the visitor arrived on (shared/deep link support).
+  const route = routeFromPath(location.pathname);
+  replaceHistTop(route.state, location.pathname);
+  applyRoute(route);
   loadLiveNews();
 }
 
@@ -525,14 +782,17 @@ function initTitleTrigger() {
       clickCount = 0;
       openKeyModal();
     } else {
+      activeCategory = "All";
+      renderChips();
       unwindToHome();
+      replaceHistTop({ level: "home" }, "/");
       showView("home");
     }
   });
 }
 
 function openKeyModal(push = true) {
-  if (push) pushHist({ level: "key" });
+  if (push) pushHist({ level: "key" }, "/");
   $("#keyError").classList.add("hidden");
   $("#keyAttempts").textContent = "";
   $("#keyInput").value = "";
@@ -585,7 +845,7 @@ async function submitKey() {
   try {
     await openVault(val);
     wrongAttempts = 0;
-    replaceHistTop({ level: "vault" });
+    replaceHistTop({ level: "vault" }, "/");
     closeKeyModal();
   } catch (e) {
     closeVault();
@@ -1139,7 +1399,7 @@ function renderVault() {
   $$("#folderGrid .folder-card").forEach((c) => c.addEventListener("click", (e) => {
     if (e.target.closest("[data-move]")) return;
     currentFolderId = c.dataset.id;
-    pushHist({ level: "folder", id: currentFolderId });
+    pushHist({ level: "folder", id: currentFolderId }, "/");
     renderVault();
   }));
   $$("#folderGrid [data-move]").forEach((b) => b.addEventListener("click", (e) => {
@@ -1186,7 +1446,7 @@ function itemRow(i) {
 function bindItemRows(root) {
   $$(".item-row:not(.subfolder-row)", root).forEach((r) => r.addEventListener("click", (e) => {
     if (e.target.closest(".trash-check")) return;
-    pushHist({ level: "viewer", id: r.dataset.id }); openViewer(r.dataset.id);
+    pushHist({ level: "viewer", id: r.dataset.id }, "/"); openViewer(r.dataset.id);
   }));
   $$(".trash-check", root).forEach((c) => c.addEventListener("change", () => {
     if (c.checked) trashSelected.add(c.dataset.select); else trashSelected.delete(c.dataset.select);
@@ -1218,7 +1478,7 @@ function renderFolderView() {
     || `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, file or folder."}</p>`;
   $$(".subfolder-row", box).forEach((r) => r.addEventListener("click", () => {
     currentFolderId = r.dataset.folder;
-    pushHist({ level: "folder", id: currentFolderId });
+    pushHist({ level: "folder", id: currentFolderId }, "/");
     renderVault();
   }));
   bindItemRows(box);
@@ -1230,7 +1490,7 @@ let editingItemId = null;
 let pendingAddType = null;
 
 function openItemModal({ title, fieldsHtml, onSave }) {
-  pushHist({ level: "modal" });
+  pushHist({ level: "modal" }, "/");
   $("#itemModalTitle").textContent = title;
   $("#itemForm").innerHTML = fieldsHtml;
   $("#itemError").classList.add("hidden");
@@ -1492,6 +1752,7 @@ function initVault() {
     if (histStack.length > 2 && histStack[histStack.length - 2].level === "viewer") {
       suppressPop = true; setTimeout(() => { suppressPop = false; }, 300);
       histStack = histStack.slice(0, -2);
+      histIndex = histStack.length - 1;
       history.go(-2);
       renderVault();
     } else if (!goBack()) renderVault();

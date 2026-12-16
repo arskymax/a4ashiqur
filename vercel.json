@@ -1,1 +1,88 @@
-{"$schema":"https://openapi.vercel.sh/vercel.json","buildCommand":"npm run build","cleanUrls":true,"outputDirectory":"dist"}
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "cleanUrls": true,
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/news/:category/:slug",
+      "destination": "/api/page?category=:category&slug=:slug"
+    },
+    {
+      "source": "/news/:category",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/news",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forex",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gold",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/crypto",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/stock-market",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/finance",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/world",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/business",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/learn/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/learn",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/courses/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/courses",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/disclaimer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/social",
+      "destination": "/index.html"
+    }
+  ]
+}

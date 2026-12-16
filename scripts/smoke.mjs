@@ -116,6 +116,41 @@ if (readFull.getAttribute("href") !== "https://example.com/gold") fail("read-ful
 if (!readFull.textContent.includes("FXStreet")) fail("read-full link does not name the source");
 if (readFull.getAttribute("rel") !== "noopener noreferrer") fail("read-full link rel not safe");
 ok("live news renders escaped with attribution; article links out to the source");
+// Addressable URLs + share buttons
+if (!/^\/news\/forex\/gold-jumps-on-dollar-dip-[a-z0-9]{6}$/.test(window.location.pathname)) fail(`article URL not addressable: ${window.location.pathname}`);
+if (!doc.querySelector("#view .byline") || !doc.querySelector("#view .byline").textContent.includes("FXStreet")) fail("article byline does not name the source");
+if (!doc.querySelector("#view .breadcrumb") || !doc.querySelector("#view .breadcrumb").textContent.includes("News")) fail("article breadcrumb missing");
+const shareBtn = doc.querySelector("#view .article-full .share-btn");
+if (!shareBtn) fail("share button missing on article page");
+if (!shareBtn.dataset.shareUrl.startsWith("https://a4ashiqur.vercel.app/news/forex/")) fail(`share URL is not the site article URL: ${shareBtn.dataset.shareUrl}`);
+if (shareBtn.dataset.shareUrl.includes("example.com")) fail("share URL points at the source, not the site");
+shareBtn.click();
+await new Promise((r) => setTimeout(r, 50));
+const shareMenu = doc.querySelector("#view .article-full .share-menu:not(.hidden)");
+if (!shareMenu) fail("share fallback menu did not open (no Web Share API in jsdom)");
+for (const label of ["WhatsApp", "Telegram", "X", "Facebook", "Copy link"]) {
+  if (!shareMenu.textContent.includes(label)) fail(`share menu missing ${label}`);
+}
+if (![...shareMenu.querySelectorAll("a")].every((a) => decodeURIComponent(a.getAttribute("href")).includes("a4ashiqur.vercel.app/news/"))) fail("share menu links do not carry the article URL");
+ok(`addressable article URL + byline/breadcrumb + share menu (${window.location.pathname})`);
+// back -> home, forward -> article again
+window.history.back();
+await new Promise((r) => setTimeout(r, 150));
+if (window.location.pathname !== "/") fail(`back from article did not return to / (at ${window.location.pathname})`);
+window.history.forward();
+await new Promise((r) => setTimeout(r, 150));
+if (!window.location.pathname.startsWith("/news/forex/")) fail(`forward did not return to article (at ${window.location.pathname})`);
+if (!doc.querySelector("#view .article-title")) fail("forward did not re-open the article");
+ok("back/forward work with article URLs");
+// route parsing
+const R = window.__a4Route;
+if (R("/forex").view !== "section" || R("/forex").category !== "Forex") fail("route /forex wrong");
+if (R("/news/crypto/bitcoin-steadies-abc123").view !== "article") fail("route /news/crypto/<slug> wrong");
+if (R("/learn/the-1-rule").view !== "learn-article") fail("route /learn/<slug> wrong");
+if (R("/courses/school-of-pipsology-babypips").view !== "course-article") fail("route /courses/<slug> wrong");
+if (R("/privacy").view !== "privacy") fail("route /privacy wrong");
+if (R("/nope").view !== "notfound") fail("unknown route not handled");
+ok("routes parse: sections, news, learn, courses, policy, unknown");
 doc.querySelector('[data-nav="home"]').click();
 await new Promise((r) => setTimeout(r, 50));
 if (doc.querySelectorAll("#view .ad-slot").length < 2) fail("reserved ad slots missing on home");
@@ -124,19 +159,30 @@ doc.querySelector('[data-nav="learn"]').click();
 await new Promise((r) => setTimeout(r, 50));
 if (doc.querySelectorAll("#view .learn-card").length < 6) fail("learn topics did not render");
 if (!doc.querySelector("#view").textContent.includes("not financial advice")) fail("risk disclaimer missing on Learn");
+if (!doc.querySelector("#view .learn-card .share-btn")) fail("share button missing on learn cards");
 doc.querySelector("#view .learn-card").click();
 await new Promise((r) => setTimeout(r, 50));
 if (!doc.querySelector("#view .article-title")) fail("learn article did not open");
+if (!window.location.pathname.startsWith("/learn/")) fail(`learn URL not addressable: ${window.location.pathname}`);
+if (!doc.querySelector("#view .article-full .share-btn")) fail("share button missing on learn article");
 doc.querySelector('[data-nav="courses"]').click();
 await new Promise((r) => setTimeout(r, 50));
 const courseLinks = [...doc.querySelectorAll("#view .course-card .read-full")];
 if (courseLinks.length < 6) fail(`free courses did not render (${courseLinks.length})`);
 if (!courseLinks.every((a) => a.getAttribute("href").startsWith("https://"))) fail("course link not https");
 if (!doc.querySelector("#view").textContent.includes("BabyPips")) fail("BabyPips course missing");
+if (!doc.querySelector("#view .course-card .share-btn")) fail("share button missing on course cards");
+doc.querySelector("#view .course-card").click();
+await new Promise((r) => setTimeout(r, 50));
+if (!window.location.pathname.startsWith("/courses/")) fail(`course URL not addressable: ${window.location.pathname}`);
+if (!doc.querySelector("#view .article-full .share-btn")) fail("share button missing on course page");
+doc.querySelector('[data-nav="courses"]').click();
+await new Promise((r) => setTimeout(r, 50));
 for (const page of ["privacy", "terms", "disclaimer", "contact"]) {
   doc.querySelector(`.footer-links [data-page="${page}"]`).click();
   await new Promise((r) => setTimeout(r, 30));
   if (!doc.querySelector("#view .section-title")) fail(`policy page ${page} did not render`);
+  if (window.location.pathname !== "/" + page) fail(`policy URL wrong: ${window.location.pathname}`);
 }
 ok("learn topics, free courses, policy pages and collapsed ad slots render");
 doc.querySelector('[data-nav="home"]').click();
@@ -304,6 +350,39 @@ socialBtn.click();
 const hrefs = [...doc.querySelectorAll(".social-logo")].map((a) => a.getAttribute("href") || "copy-link-button");
 if (!hrefs.some((h) => h.includes("a4ashiqur.vercel.app"))) fail("no social share link points at a4ashiqur.vercel.app");
 ok(`social share links use a4ashiqur.vercel.app (${hrefs.join(" | ")})`);
+
+// ---- Deep link: fresh load straight onto a shared article URL ----
+{
+  const slug = "gold-jumps-on-dollar-dip-" + (() => { let h = 5381; const str = "https://example.com/gold"; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h.toString(36).padStart(6, "0").slice(-6); })();
+  const dom2 = new JSDOM(html, { url: `https://a4ashiqur.vercel.app/news/forex/${slug}`, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
+  const w2 = dom2.window;
+  w2.scrollTo = () => {};
+  Object.defineProperty(w2, "crypto", { value: webcrypto, configurable: true, writable: true });
+  w2.fetch = window.fetch;
+  for (const src of [readFileSync(join(dist, "articles.js"), "utf8"), readFileSync(join(dist, "crypto.js"), "utf8"), readFileSync(join(dist, "cloud.js"), "utf8"), appJs]) {
+    const el = w2.document.createElement("script"); el.textContent = src; w2.document.body.appendChild(el);
+  }
+  w2.document.dispatchEvent(new w2.Event("DOMContentLoaded", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 400));
+  if (!w2.document.querySelector("#view .article-title")) fail("deep link did not open the story");
+  if (!w2.document.querySelector("#view .byline").textContent.includes("FXStreet")) fail("deep-linked story byline missing source");
+  if (!w2.document.title.includes("Gold")) fail(`deep-linked document title not updated: ${w2.document.title}`);
+  ok("deep link opens the shared story with source byline and updated title");
+  // Rolled-off story: graceful moved state, never broken
+  const dom3 = new JSDOM(html, { url: "https://a4ashiqur.vercel.app/news/forex/old-story-zzzzzz", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc });
+  const w3 = dom3.window;
+  w3.scrollTo = () => {};
+  Object.defineProperty(w3, "crypto", { value: webcrypto, configurable: true, writable: true });
+  w3.fetch = window.fetch;
+  for (const src of [readFileSync(join(dist, "articles.js"), "utf8"), readFileSync(join(dist, "crypto.js"), "utf8"), readFileSync(join(dist, "cloud.js"), "utf8"), appJs]) {
+    const el = w3.document.createElement("script"); el.textContent = src; w3.document.body.appendChild(el);
+  }
+  w3.document.dispatchEvent(new w3.Event("DOMContentLoaded", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 400));
+  if (!w3.document.querySelector("#view").textContent.includes("This story has moved")) fail("rolled-off story did not show moved state");
+  if (!w3.document.querySelectorAll("#view .stream-row").length) fail("moved state shows no latest news");
+  ok("rolled-off story shows graceful moved state with latest news");
+}
 
 // ---- Encryption round-trip (Node webcrypto, throwaway password) ----
 // The same src/crypto.js that ships in dist/ is evaluated in a sandbox
