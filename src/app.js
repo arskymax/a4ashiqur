@@ -105,9 +105,70 @@ function initHistory() {
 }
 
 /* ================= Blog ================= */
-const CATEGORIES = ["All", "Stock Market", "World", "Finance", "Crypto", "Business"];
+const CATEGORIES = ["All", "Forex", "Gold", "Stock Market", "Finance", "Crypto", "World", "Business"];
+const HOME_SECTIONS = ["Forex", "Gold", "Stock Market", "Finance", "Crypto", "World", "Business"];
+const GOLD_RE = /\b(gold|xauusd|xau\/usd|bullion)\b/i;
+const isGold = (a) => GOLD_RE.test(`${a.title} ${a.excerpt}`);
 let activeCategory = "All";
 let searchQuery = "";
+
+// Live news from /api/news (public RSS aggregation, headline + short
+// summary + source link). Until it loads — or if it ever fails — the
+// built-in articles below are shown, so the site never looks broken.
+let liveNews = null;      // normalised items once loaded
+let newsState = "loading"; // loading | live | fallback
+const CATEGORY_IMAGES = {
+  Forex: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80",
+  "Stock Market": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80",
+  World: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80",
+  Gold: "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=900&q=80",
+  Finance: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80",
+  Crypto: "https://images.unsplash.com/photo-1518546305927-5a555bb7020d?auto=format&fit=crop&w=900&q=80",
+  Business: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80",
+};
+
+function timeAgo(iso) {
+  const t = Date.parse(iso || "");
+  if (!Number.isFinite(t)) return "";
+  const mins = Math.max(1, Math.round((Date.now() - t) / 60000));
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs} hr ago`;
+  return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function currentArticles() {
+  if (liveNews && liveNews.length) return liveNews;
+  return window.ARTICLES;
+}
+
+async function loadLiveNews() {
+  try {
+    const res = await fetch("/api/news", { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error("news " + res.status);
+    const data = await res.json();
+    if (!data || !Array.isArray(data.items) || !data.items.length) throw new Error("no items");
+    liveNews = data.items.map((n, i) => ({
+      id: "live-" + i,
+      live: true,
+      category: n.category || "Finance",
+      title: String(n.title || ""),
+      excerpt: String(n.summary || ""),
+      image: /^https:\/\//.test(n.image || "") ? n.image : (CATEGORY_IMAGES[n.category] || CATEGORY_IMAGES.Finance),
+      source: String(n.source || ""),
+      link: /^https:\/\//.test(n.link || "") ? n.link : "",
+      date: timeAgo(n.publishedAt),
+      read: n.source ? `via ${n.source}` : "",
+      body: [String(n.summary || "")].filter(Boolean),
+    })).filter((n) => n.title && n.link);
+    if (!liveNews.length) throw new Error("no usable items");
+    newsState = "live";
+  } catch {
+    liveNews = null;
+    newsState = "fallback";
+  }
+  if (currentView === "home" || currentView === "articles") showView(currentView);
+}
 
 function renderChips() {
   $("#categoryChips").innerHTML = CATEGORIES.map((c) =>
@@ -121,20 +182,41 @@ function renderChips() {
 }
 
 function articleCard(a) {
-  return `<article class="card" data-id="${a.id}">
-    <img class="card-img" src="${esc(a.image)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${a.id}/900/500'">
+  return `<article class="card" data-id="${esc(a.id)}">
+    <img class="card-img" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
     <div class="card-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="card-title">${esc(a.title)}</h3>
       <p class="card-excerpt">${esc(a.excerpt)}</p>
-      <p class="card-meta">${esc(a.date)} · ${esc(a.read)}</p>
+      <p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>
     </div>
   </article>`;
 }
 
+function streamRow(a) {
+  return `<article class="stream-row card" data-id="${esc(a.id)}">
+    <img class="stream-img" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/300/200'">
+    <div class="stream-body">
+      <span class="cat-tag">${esc(a.category)}</span>
+      <h3 class="stream-title">${esc(a.title)}</h3>
+      <p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>
+    </div>
+  </article>`;
+}
+
+function sectionBlock(cat, items) {
+  const list = items.filter((a) => cat === "Gold" ? isGold(a) : a.category === cat).slice(0, 4);
+  if (!list.length) return "";
+  return `<section class="section news-section">
+    <div class="section-head"><h2 class="section-title">${esc(cat)}</h2>
+    <button type="button" class="section-more" data-section="${esc(cat)}">View all &rarr;</button></div>
+    <div class="grid">${list.map(articleCard).join("")}</div>
+  </section>`;
+}
+
 function filteredArticles() {
-  return window.ARTICLES.filter((a) => {
-    const okCat = activeCategory === "All" || a.category === activeCategory;
+  return currentArticles().filter((a) => {
+    const okCat = activeCategory === "All" || a.category === activeCategory || (activeCategory === "Gold" && isGold(a));
     const q = searchQuery.trim().toLowerCase();
     const okQ = !q || (a.title + " " + a.excerpt + " " + a.category + " " + a.body.join(" ")).toLowerCase().includes(q);
     return okCat && okQ;
@@ -147,35 +229,57 @@ function showView(name, articleId) {
   const view = $("#view");
   if (name === "home") {
     const list = filteredArticles();
-    const [first, ...rest] = list;
-    view.innerHTML = `
-      ${first ? `<section class="hero">${articleCard(first)}</section>` : ""}
-      <section class="section">
-        <h2 class="section-title">Latest stories</h2>
-        ${rest.length ? `<div class="grid">${rest.map(articleCard).join("")}</div>`
-          : (list.length ? "" : `<p class="empty">No stories match your search.</p>`)}
-      </section>`;
+    const browsing = activeCategory === "All" && !searchQuery.trim();
+    const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    if (browsing && list.length) {
+      const [first, ...rest] = list;
+      const stream = rest.slice(0, 6);
+      view.innerHTML = `
+        <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""}</p>
+        ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
+        <section class="hero"><p class="hero-kicker">Top story</p>${articleCard(first)}</section>
+        <section class="section">
+          <div class="section-head"><h2 class="section-title">Latest news</h2></div>
+          <div class="stream">${stream.map(streamRow).join("")}</div>
+        </section>
+        ${HOME_SECTIONS.map((cat) => sectionBlock(cat, list)).join("")}`;
+    } else {
+      view.innerHTML = `
+        ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
+        <section class="section">
+          <div class="section-head"><h2 class="section-title">${esc(activeCategory === "All" ? "Latest stories" : activeCategory)}</h2></div>
+          ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories match your search.</p>`}
+        </section>`;
+    }
+    $$("#view .section-more").forEach((b) => b.addEventListener("click", () => {
+      activeCategory = b.dataset.section;
+      renderChips();
+      showView("home");
+    }));
   } else if (name === "articles") {
     const list = filteredArticles();
     view.innerHTML = `<section class="section"><h2 class="section-title">All articles</h2>
       ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories match your search.</p>`}
       </section>`;
   } else if (name === "article") {
-    const a = window.ARTICLES.find((x) => x.id === articleId);
+    const a = currentArticles().find((x) => x.id === articleId);
     if (!a) return showView("home");
     view.innerHTML = `<article class="article-full">
       <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
       <span class="cat-tag">${esc(a.category)}</span>
       <h2 class="article-title">${esc(a.title)}</h2>
-      <p class="card-meta">${esc(a.date)} · ${esc(a.read)}</p>
-      <img class="article-img" src="${esc(a.image)}" alt="" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${a.id}/900/500'">
+      <p class="card-meta">${esc(a.date)}${a.read ? " · " + esc(a.read) : ""}</p>
+      <img class="article-img" src="${esc(a.image)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
       ${a.body.map((p) => `<p>${esc(p)}</p>`).join("")}
+      ${a.live && a.link ? `<p class="source-line">Source: ${esc(a.source)}</p>
+      <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) showView("home"); });
   } else if (name === "about") {
     view.innerHTML = `<section class="section about">
       <h2 class="section-title">About ${SITE_NAME}</h2>
       <p>${SITE_NAME} is an independent news and research site by Ashiqur, covering daily news, forex, finance, markets, crypto, business and world stories — short, plain summaries of the stories shaping the day.</p>
+      <p>Headlines are refreshed through the day from public news feeds including ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk and Cointelegraph. Each story shows its source and links to the full report on the publisher's site.</p>
       <p>Everything here is free to read. No account, no sign-up, no paywall.</p>
     </section>`;
   } else if (name === "social") {
@@ -213,6 +317,7 @@ function initBlog() {
   $("#siteSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
   $("#siteSearch").addEventListener("input", () => { searchQuery = $("#siteSearch").value; showView("home"); });
   showView("home");
+  loadLiveNews();
 }
 
 /* ================= vault key ================= */

@@ -12,8 +12,10 @@ Read it live: **https://a4ashiqur.vercel.app**
 
 A fast, mobile-first news site with:
 
-- Readable stories across world, finance, forex, stock market, crypto and business
-- Search across all stories, plus category filters (All, Stock Market, World, Finance, Crypto, Business)
+- Live headlines refreshed through the day from public RSS feeds (ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk, Cointelegraph) — headline, short summary, source and a link to the full report at the publisher
+- Professional news front: top story, latest-news stream, and Forex / Gold / Stock Market / Finance / Crypto / World / Business sections
+- Search across live stories, plus category filters (All, Forex, Gold, Stock Market, Finance, Crypto, World, Business)
+- Built-in stories as an automatic fallback if the news feeds are unreachable
 - Clean article pages that always open from the top, with smooth scrolling
 - Social share buttons for X, Facebook, WhatsApp, Telegram and Instagram
 - A dark, app-like layout on mobile and a clean layout on desktop
@@ -52,6 +54,7 @@ npx serve dist   # or any static file server pointed at dist/
 npm test
 ```
 
-The smoke test builds the site and checks: the news feed renders
-(6 cards, 6 category chips), search filters stories, article pages open
-from the top, and the social share links point at `a4ashiqur.vercel.app`.
+Tests: `npm test` (smoke — live-news rendering with a mocked API, vault
+flow, back-button stack), `node scripts/news-test.mjs` (feed parsing,
+dedupe, dead-source handling; add `--live` to check the real feeds) and
+`node scripts/cloud-mock-test.mjs` (cloud sync against a mock backend).

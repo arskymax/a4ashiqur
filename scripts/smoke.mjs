@@ -51,6 +51,16 @@ const doc = window.document;
 window.scrollTo = () => {}; // jsdom does not implement scrolling
 // jsdom has no WebCrypto subtle; real browsers do. Test-env only.
 Object.defineProperty(window, "crypto", { value: webcrypto, configurable: true, writable: true });
+// Mock the live-news API: two items, one with markup that must be escaped.
+window.fetch = async (url) => {
+  if (String(url).includes("/api/news")) {
+    return { ok: true, json: async () => ({ ok: true, items: [
+      { title: "Gold <b>jumps</b> on dollar dip", summary: "XAUUSD climbed & held gains.", link: "https://example.com/gold", source: "FXStreet", category: "Forex", image: "", publishedAt: new Date().toISOString() },
+      { title: "Bitcoin steadies", summary: "Crypto majors flat.", link: "https://example.com/btc", source: "CoinDesk", category: "Crypto", image: "https://example.com/btc.jpg", publishedAt: new Date().toISOString() },
+    ] }) };
+  }
+  throw new Error("unexpected fetch " + url);
+};
 for (const src of [readFileSync(join(dist, "articles.js"), "utf8"), readFileSync(join(dist, "crypto.js"), "utf8"), readFileSync(join(dist, "cloud.js"), "utf8"), appJs]) {
   const s = doc.createElement("script");
   s.textContent = src;
@@ -80,6 +90,34 @@ ok("key panel card wording: one-line heading, 'Access the vault', empty input, A
 if (!doc.querySelectorAll("#categoryChips .chip").length) fail("category chips did not render");
 if (!doc.querySelectorAll("#view .card").length) fail("no article cards rendered");
 ok(`blog renders (${doc.querySelectorAll("#view .card").length} article cards, ${doc.querySelectorAll("#categoryChips .chip").length} category chips)`);
+
+// Live news: mocked /api/news items replace static articles, escaped,
+// with source attribution and a read-full-story link.
+await new Promise((r) => setTimeout(r, 150));
+const chipNames = [...doc.querySelectorAll("#categoryChips .chip")].map((c) => c.textContent.trim());
+if (!chipNames.includes("Forex")) fail(`Forex chip missing: ${chipNames.join(",")}`);
+const liveCards = [...doc.querySelectorAll("#view .card")];
+if (liveCards.length < 2) fail(`expected live news cards, got ${liveCards.length}`);
+const sectionTitles = [...doc.querySelectorAll("#view .section-title")].map((t) => t.textContent.trim());
+for (const s of ["Latest news", "Forex", "Gold", "Crypto"]) {
+  if (!sectionTitles.includes(s)) fail(`home section "${s}" missing: ${sectionTitles.join(",")}`);
+}
+if (!doc.querySelector("#view .hero .card")) fail("top-story hero missing");
+if (!doc.querySelector("#view .stream-row")) fail("latest-news stream missing");
+ok(`professional home: top story + latest stream + sections (${sectionTitles.join(", ")})`);
+if (!doc.querySelector("#view").textContent.includes("via FXStreet")) fail("live card source attribution missing");
+if (doc.querySelector("#view .card-title b")) fail("live headline markup was not escaped");
+if (!doc.querySelector("#view .live-badge")) fail("live badge missing on home");
+liveCards[0].click();
+await new Promise((r) => setTimeout(r, 50));
+const readFull = doc.querySelector("#view .read-full");
+if (!readFull) fail("read-full-story link missing on live article");
+if (readFull.getAttribute("href") !== "https://example.com/gold") fail("read-full link does not point to source");
+if (!readFull.textContent.includes("FXStreet")) fail("read-full link does not name the source");
+if (readFull.getAttribute("rel") !== "noopener noreferrer") fail("read-full link rel not safe");
+ok("live news renders escaped with attribution; article links out to the source");
+doc.querySelector('[data-nav="home"]').click();
+await new Promise((r) => setTimeout(r, 50));
 
 // 2 clicks must NOT open the panel
 q("#siteTitle").click(); q("#siteTitle").click();
