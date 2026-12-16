@@ -181,7 +181,7 @@ ok("back: article -> home");
 // vault: folder -> viewer -> edit, then back step by step
 if (!await tryUnlock(testKey)) fail("re-unlock for back test failed");
 const folderWithNote = [...doc.querySelectorAll("#folderGrid .folder-card")]
-  .find((c) => c.querySelector(".folder-card-name").textContent === "Personal Information");
+  .find((c) => c.querySelector(".folder-card-name").textContent === "Working File");
 folderWithNote.click();
 await wait(50);
 if (q("#folderView").classList.contains("hidden")) fail("folder did not open for back test");

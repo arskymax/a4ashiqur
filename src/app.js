@@ -328,7 +328,7 @@ const VAULT_KEY = "oxomic_vault_v1";          // legacy local-only plaintext (mi
 const VAULT_LOCAL_ENC_KEY = "a4ashiqur_vault_local_v2"; // encrypted local-only envelope
 const VAULT_CACHE_KEY = "oxomic_vault_cache_v1";   // encrypted cloud envelope cache (offline)
 const VAULT_PENDING_KEY = "oxomic_vault_pending_v1"; // "1" when a cloud save is waiting to sync
-const DEFAULT_FOLDERS = ["Personal Information", "Photos", "Documents", "Notes", "Bookmarks", "Contacts", "Files", "Finance", "Ideas"];
+const DEFAULT_FOLDERS = ["Working File", "Photos", "Documents", "Notes", "Bookmarks", "Contacts", "Files", "Finance", "Ideas"];
 let vault = null;
 let currentFolderId = null;
 let vaultQuery = "";
@@ -362,6 +362,11 @@ function normalizeVault(v) {
       delete item.url;
       changed = true;
     }
+  }
+  const piFolder = v.folders.find((f) => f.name === "Personal Information" && !f.parentId);
+  if (piFolder && !v.folders.some((f) => f.name === "Working File")) {
+    piFolder.name = "Working File"; // items stay exactly where they are
+    changed = true;
   }
   const linksFolder = v.folders.find((f) => f.name === "Links");
   if (linksFolder) {
@@ -572,6 +577,25 @@ const TRASH_ID = "__trash__";
 const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const trashSelected = new Set();
 function folderItems(fid) { return vault.items.filter((i) => i.folderId === fid && !i.deletedAt); }
+function topFolders() { return vault.folders.filter((f) => !f.parentId && !f.deletedAt); }
+function subfolders(fid) { return vault.folders.filter((f) => f.parentId === fid && !f.deletedAt); }
+function folderPath(fid) {
+  const parts = []; let cur = vault.folders.find((f) => f.id === fid); let guard = 0;
+  while (cur && guard++ < 50) { parts.unshift(cur.name); cur = cur.parentId ? vault.folders.find((f) => f.id === cur.parentId) : null; }
+  return parts.join(" > ");
+}
+function descendantFolderIds(fid) {
+  const out = [fid]; const queue = [fid];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const f of vault.folders) if (f.parentId === cur && !out.includes(f.id)) { out.push(f.id); queue.push(f.id); }
+  }
+  return out;
+}
+function recursiveItemCount(fid) {
+  const ids = descendantFolderIds(fid);
+  return vault.items.filter((i) => ids.includes(i.folderId) && !i.deletedAt).length;
+}
 function trashItems() {
   return vault.items.filter((i) => i.deletedAt)
     .sort((a, b) => b.deletedAt - a.deletedAt);
@@ -585,8 +609,14 @@ function softDeleteItem(item) {
   item.pinned = false;
 }
 function restoreItem(item) {
-  const target = vault.folders.find((f) => f.id === item.originalFolderId)
-    || vault.folders.find((f) => f.name === "Notes") || vault.folders[0];
+  let target = vault.folders.find((f) => f.id === item.originalFolderId);
+  if (target) {
+    // Bring back the folder chain if the subfolder was deleted too.
+    let cur = target; let guard = 0;
+    while (cur && guard++ < 50) { delete cur.deletedAt; cur = cur.parentId ? vault.folders.find((f) => f.id === cur.parentId) : null; }
+  } else {
+    target = vault.folders.find((f) => f.name === "Notes" && !f.parentId) || topFolders()[0];
+  }
   if (target) item.folderId = target.id;
   delete item.deletedAt;
   delete item.originalFolderId;
@@ -723,15 +753,16 @@ function renderVault() {
   }
   home.classList.remove("hidden"); folderView.classList.add("hidden");
   // Folders grid
-  $("#folderGrid").innerHTML = vault.folders.map((f, idx) => {
-    const n = folderItems(f.id).length;
+  const tops = topFolders();
+  $("#folderGrid").innerHTML = tops.map((f, idx) => {
+    const n = recursiveItemCount(f.id);
     return `<div class="folder-card" data-id="${f.id}">
       <span class="folder-icon">📁</span>
       <span class="folder-card-name">${esc(f.name)}</span>
       <span class="folder-count">${n} item${n === 1 ? "" : "s"}</span>
       <span class="folder-move">
         <button type="button" data-move="-1" data-id="${f.id}" ${idx === 0 ? "disabled" : ""} title="Move up">↑</button>
-        <button type="button" data-move="1" data-id="${f.id}" ${idx === vault.folders.length - 1 ? "disabled" : ""} title="Move down">↓</button>
+        <button type="button" data-move="1" data-id="${f.id}" ${idx === tops.length - 1 ? "disabled" : ""} title="Move down">↓</button>
       </span>
     </div>`;
   }).join("") + `<div class="folder-card trash-card" data-id="${TRASH_ID}">
@@ -747,10 +778,12 @@ function renderVault() {
   }));
   $$("#folderGrid [data-move]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
-    const idx = vault.folders.findIndex((f) => f.id === b.dataset.id);
+    const tops2 = topFolders();
+    const idx = tops2.findIndex((f) => f.id === b.dataset.id);
     const to = idx + Number(b.dataset.move);
-    if (idx < 0 || to < 0 || to >= vault.folders.length) return;
-    [vault.folders[idx], vault.folders[to]] = [vault.folders[to], vault.folders[idx]];
+    if (idx < 0 || to < 0 || to >= tops2.length) return;
+    const a = vault.folders.indexOf(tops2[idx]), c = vault.folders.indexOf(tops2[to]);
+    [vault.folders[a], vault.folders[c]] = [vault.folders[c], vault.folders[a]];
     saveVault(); renderVault();
   }));
   // Search / filter results across folders
@@ -785,7 +818,7 @@ function itemRow(i) {
   </div>`;
 }
 function bindItemRows(root) {
-  $$(".item-row", root).forEach((r) => r.addEventListener("click", (e) => {
+  $$(".item-row:not(.subfolder-row)", root).forEach((r) => r.addEventListener("click", (e) => {
     if (e.target.closest(".trash-check")) return;
     pushHist({ level: "viewer", id: r.dataset.id }); openViewer(r.dataset.id);
   }));
@@ -798,7 +831,8 @@ function renderFolderView() {
   const isTrash = currentFolderId === TRASH_ID;
   const f = isTrash ? { id: TRASH_ID, name: "Trash" } : vault.folders.find((x) => x.id === currentFolderId);
   if (!f) { currentFolderId = null; return renderVault(); }
-  $("#folderName").textContent = isTrash ? "🗑️ Trash" : f.name;
+  $("#folderName").textContent = isTrash ? "🗑️ Trash" : folderPath(f.id);
+  $("#deleteSubfolder").classList.toggle("hidden", isTrash || !f.parentId);
   $("#folderRename").classList.toggle("hidden", isTrash);
   $$("#folderView .folder-actions").forEach((el) => el.classList.toggle("hidden", isTrash));
   $("#trashBulk").classList.toggle("hidden", !isTrash);
@@ -806,8 +840,19 @@ function renderFolderView() {
     ? trashItems().filter(matchesVaultQuery)
     : sortItems(folderItems(f.id).filter(matchesVaultQuery));
   const box = $("#folderItems");
-  box.innerHTML = list.length ? list.map(itemRow).join("")
-    : `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, contact or file."}</p>`;
+  const subs = isTrash ? [] : subfolders(f.id);
+  const subHtml = subs.map((s) => `<div class="item-row subfolder-row" data-folder="${s.id}">
+      <span class="thumb thumb-icon">📁</span>
+      <div class="item-row-text"><span class="item-row-title">${esc(s.name)}</span>
+      <span class="item-row-sub">${recursiveItemCount(s.id)} item${recursiveItemCount(s.id) === 1 ? "" : "s"}${subfolders(s.id).length ? ` · ${subfolders(s.id).length} folder${subfolders(s.id).length === 1 ? "" : "s"}` : ""}</span></div>
+      <span class="item-row-type">folder</span></div>`).join("");
+  box.innerHTML = (subHtml + (list.length ? list.map(itemRow).join("") : ""))
+    || `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, contact, file or folder."}</p>`;
+  $$(".subfolder-row", box).forEach((r) => r.addEventListener("click", () => {
+    currentFolderId = r.dataset.folder;
+    pushHist({ level: "folder", id: currentFolderId });
+    renderVault();
+  }));
   bindItemRows(box);
   hydrateThumbs(box);
 }
@@ -995,6 +1040,32 @@ function initVault() {
   $("#vaultLogout").addEventListener("click", () => { unwindToHome(); closeVault(); });
   $("#vaultSearch").addEventListener("input", (e) => { vaultQuery = e.target.value; if (!currentFolderId) renderVault(); else renderFolderView(); });
   $("#folderBack").addEventListener("click", () => { if (!goBack()) { currentFolderId = null; renderVault(); } });
+  $("#newSubfolder").addEventListener("click", () => {
+    if (!currentFolderId || currentFolderId === TRASH_ID) return;
+    editingItemId = null;
+    openItemModal({
+      title: "New folder",
+      fieldsHtml: field("Folder name", "fTitle"),
+      onSave: () => {
+        const name = $("#fTitle").value.trim();
+        if (!name) return "Give the folder a name.";
+        vault.folders.push({ id: uid(), name, parentId: currentFolderId });
+        toast("Folder created");
+      },
+    });
+  });
+  $("#deleteSubfolder").addEventListener("click", async () => {
+    const f = vault.folders.find((x) => x.id === currentFolderId);
+    if (!f || !f.parentId) return;
+    let ok = true; try { ok = window.confirm(`Delete folder "${f.name}"? Its contents go to Trash for 30 days and can be restored.`); } catch { /* ignore */ }
+    if (!ok) return;
+    const ids = descendantFolderIds(f.id);
+    for (const item of vault.items) if (ids.includes(item.folderId) && !item.deletedAt) softDeleteItem(item);
+    for (const folder of vault.folders) if (ids.includes(folder.id)) folder.deletedAt = Date.now();
+    await saveVault();
+    toast("Folder moved to Trash");
+    if (!goBack()) { currentFolderId = f.parentId; renderVault(); }
+  });
   $("#folderRename").addEventListener("click", () => {
     const f = vault.folders.find((x) => x.id === currentFolderId);
     if (!f) return;

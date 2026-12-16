@@ -142,6 +142,7 @@ async function unlock(doc, keyVal) {
     { id:"old2", folderId:"f3", type:"note", title:"keep me", body:"still here https://example.org/x", pinned:false, createdAt:2 },
     { id:"exp31", folderId:"f3", originalFolderId:"f3", type:"note", title:"expired trash", body:"gone", pinned:false, createdAt:3, deletedAt: Date.now()-31*86400000 },
     { id:"keep29", folderId:"f3", originalFolderId:"f3", type:"note", title:"recent trash", body:"restore me", pinned:false, createdAt:4, deletedAt: Date.now()-29*86400000 },
+    { id:"pi1", folderId:"f0", type:"note", title:"person data", body:"in working file", pinned:false, createdAt:6 },
     { id:"trashfile", folderId:"f3", originalFolderId:"f3", type:"file", title:"trashed file", fileName:"x.bin", mime:"application/octet-stream", storagePath:"files/trashfile", iv:"AAAA", pinned:false, createdAt:5, deletedAt: Date.now()-1000 },
   ]};
   store.files.set("files/trashfile", Buffer.from("ciphertext-blob"));
@@ -273,6 +274,72 @@ async function unlock(doc, keyVal) {
   await wait(80);
   if (![...doc.querySelectorAll("#folderItems .item-row")].some(r=>r.textContent.includes("recent trash"))) fail("restore-all did not return note to Notes");
   ok("restore all returns items to original folder");
+}
+
+// Subfolders: Working File rename, nested folders, search, trash restore
+{
+  const { window, doc } = await bootDom();
+  const q = (s) => doc.querySelector(s);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (!await unlock(doc, testKey)) fail("subfolder-test unlock failed");
+  const cardNames = [...doc.querySelectorAll("#folderGrid .folder-card-name")].map(e=>e.textContent);
+  if (!cardNames.includes("Working File") || cardNames.includes("Personal Information")) fail("Personal Information not renamed to Working File: "+cardNames.join(","));
+  ok("Personal Information renamed to Working File");
+  const openCard = async (name) => {
+    const c=[...doc.querySelectorAll("#folderGrid .folder-card")].find(x=>x.querySelector(".folder-card-name").textContent===name);
+    c.click(); await wait(80);
+  };
+  await openCard("Working File");
+  if (![...doc.querySelectorAll("#folderItems .item-row")].some(r=>r.textContent.includes("person data"))) fail("existing item lost in Working File rename");
+  ok("existing items intact in Working File");
+  // create subfolder Person A
+  q("#newSubfolder").click(); await wait(50);
+  q("#fTitle").value="Person A"; q("#itemSave").click(); await wait(300);
+  const sub=[...doc.querySelectorAll(".subfolder-row")].find(r=>r.textContent.includes("Person A"));
+  if(!sub) fail("subfolder Person A not created/listed");
+  sub.click(); await wait(80);
+  if(!q("#folderName").textContent.includes("Working File > Person A")) fail("breadcrumb wrong: "+q("#folderName").textContent);
+  ok("subfolder created, breadcrumb Working File > Person A");
+  // add note inside subfolder
+  [...doc.querySelectorAll("#folderView [data-add]")].find(b=>b.dataset.add==="note").click(); await wait(50);
+  q("#fTitle").value="nested note"; q("#fBody").value="deep data"; q("#itemSave").click(); await wait(300);
+  if(![...doc.querySelectorAll("#folderItems .item-row")].some(r=>r.textContent.includes("nested note"))) fail("note not added in subfolder");
+  // sub-subfolder
+  q("#newSubfolder").click(); await wait(50);
+  q("#fTitle").value="Docs"; q("#itemSave").click(); await wait(300);
+  const sub2=[...doc.querySelectorAll(".subfolder-row")].find(r=>r.textContent.includes("Docs"));
+  if(!sub2) fail("sub-subfolder not created");
+  sub2.click(); await wait(80);
+  if(!q("#folderName").textContent.includes("Person A > Docs")) fail("nested breadcrumb wrong: "+q("#folderName").textContent);
+  ok("nested sub-subfolder works");
+  window.history.back(); await wait(250); // Docs -> Person A
+  if(!q("#folderName").textContent.endsWith("Person A")) fail("back from sub-subfolder wrong: "+q("#folderName").textContent+" stack="+JSON.stringify(window.__a4HistStack()));
+  window.history.back(); await wait(250); // Person A -> Working File
+  if(q("#folderName").textContent!=="Working File") fail("back from subfolder wrong: "+q("#folderName").textContent);
+  ok("back stack steps through subfolder levels");
+  window.history.back(); await wait(250); // -> vault home
+  // search finds nested item
+  q("#vaultSearch").value="nested note";
+  q("#vaultSearch").dispatchEvent(new window.Event("input",{bubbles:true}));
+  await wait(100);
+  if(![...doc.querySelectorAll("#vaultResults .item-row")].some(r=>r.textContent.includes("nested note"))) fail("search did not find nested item");
+  ok("search finds item inside subfolder");
+  q("#vaultSearch").value=""; q("#vaultSearch").dispatchEvent(new window.Event("input",{bubbles:true}));
+  await wait(100);
+  // trash + restore returns to subfolder
+  await openCard("Working File");
+  [...doc.querySelectorAll(".subfolder-row")].find(r=>r.textContent.includes("Person A")).click(); await wait(80);
+  [...doc.querySelectorAll("#folderItems .item-row")].find(r=>r.textContent.includes("nested note")).click(); await wait(120);
+  q("#viewerDelete").click(); await wait(400);
+  window.history.back(); await wait(250);
+  const trashCard=[...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Trash");
+  trashCard.click(); await wait(80);
+  q("#trashRestoreAll").click(); await wait(300);
+  window.history.back(); await wait(250);
+  await openCard("Working File");
+  [...doc.querySelectorAll(".subfolder-row")].find(r=>r.textContent.includes("Person A")).click(); await wait(80);
+  if(![...doc.querySelectorAll("#folderItems .item-row")].some(r=>r.textContent.includes("nested note"))) fail("restore did not return item to its subfolder");
+  ok("trash restore returns item to same subfolder");
 }
 
 server.close();
