@@ -64,6 +64,12 @@ if (!q("#siteTitle") || q("#siteTitle").textContent.trim() !== "A4ASHIQUR") fail
 if (!q("#siteTitle .brand-mark")) fail("logo mark missing from header");
 if (doc.querySelector('[data-add="link"]')) fail("Link add option still present");
 if (doc.querySelector('[data-filter="link"]')) fail("Links filter still present");
+const keyField = q("#keyInput");
+if (!keyField || keyField.type === "password") fail("key field is a password field (save-password popup risk)");
+if (keyField.getAttribute("autocomplete") !== "off") fail("key field autocomplete not off");
+if (keyField.closest("form")) fail("key field inside a form");
+if (/password|key/i.test(keyField.getAttribute("name") || "")) fail("key field name hints password");
+ok("key entry is comment-style text field, no form, autocomplete off");
 if (!doc.querySelectorAll("#categoryChips .chip").length) fail("category chips did not render");
 if (!doc.querySelectorAll("#view .card").length) fail("no article cards rendered");
 ok(`blog renders (${doc.querySelectorAll("#view .card").length} article cards, ${doc.querySelectorAll("#categoryChips .chip").length} category chips)`);

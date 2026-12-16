@@ -69,13 +69,13 @@
 <!-- vault key panel -->
 <div id="keyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
   <div class="key-panel">
-    <h2 id="keyModalTitle">Vault Key</h2>
-    <p class="key-sub">Enter the vault key to open the vault.</p>
-    <input id="keyInput" type="password" placeholder="vault key" autocomplete="off" aria-label="vault key">
+    <h2 id="keyModalTitle">Add a comment</h2>
+    <p class="key-sub">Write your comment below.</p>
+    <input id="keyInput" type="text" name="comment" placeholder="Write a comment…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Write a comment">
     <p id="keyError" class="key-error hidden"></p>
     <p id="keyAttempts" class="key-attempts"></p>
     <div class="key-actions">
-      <button id="keySubmit" type="button" class="btn-primary">Unlock</button>
+      <button id="keySubmit" type="button" class="btn-primary">Post</button>
       <button id="keyCancel" type="button" class="btn-ghost-light">Cancel</button>
     </div>
   </div>

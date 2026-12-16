@@ -488,3 +488,7 @@ body {
 .btn-danger { background: #7a1f1f !important; color: #fff !important; border: 1px solid #a33 !important; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .trash-check { width: 20px; height: 20px; flex: 0 0 auto; }
 .folder-card.trash-card { border-style: dashed; }
+
+/* Comment-style entry: visually masked where supported, but not a
+   password field, so browsers do not offer to save it. */
+#keyInput { -webkit-text-security: disc; text-security: disc; }

@@ -249,11 +249,12 @@ function openKeyModal(push = true) {
   $("#keyModal").classList.remove("hidden");
   setTimeout(() => $("#keyInput").focus(), 50);
 }
-function closeKeyModal() { $("#keyModal").classList.add("hidden"); }
+function closeKeyModal() { $("#keyInput").value = ""; $("#keyModal").classList.add("hidden"); }
 
 function setLocked(secondsLeft) {
   const input = $("#keyInput");
   const btn = $("#keySubmit");
+  input.value = "";
   input.disabled = true; btn.disabled = true;
   $("#keyError").classList.remove("hidden");
   $("#keyError").textContent = `Too many wrong attempts. Try again in ${secondsLeft}s.`;
