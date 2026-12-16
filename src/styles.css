@@ -319,7 +319,7 @@ body {
   padding: 8px 10px;
 }
 .key-attempts { color: rgba(255, 255, 255, 0.85); font-size: 12px; margin: 6px 0 0; }
-.key-actions { display: flex; gap: 10px; margin-top: 16px; }
+.key-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: center; }
 .key-actions .btn-ghost-light { color: #fff; }
 .item-panel { background: var(--key-blue); }
 .field { display: block; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
