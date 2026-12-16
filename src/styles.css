@@ -475,3 +475,9 @@ body {
 .footer-logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
 .footer-logo .brand-mark { width: 30px; height: 30px; }
 @media (max-width: 380px) { .site-title { font-size: 24px; letter-spacing: 0.1em; } .brand-mark { width: 34px; height: 34px; } }
+
+/* Trash */
+.trash-bulk { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.btn-danger { background: #7a1f1f !important; color: #fff !important; border: 1px solid #a33 !important; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+.trash-check { width: 20px; height: 20px; flex: 0 0 auto; }
+.folder-card.trash-card { border-style: dashed; }

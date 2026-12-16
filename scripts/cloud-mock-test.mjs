@@ -104,7 +104,8 @@ async function bootDom() {
   const dom = new JSDOM(html, { url: "https://a4ashiqur.vercel.app/", runScripts: "dangerously", pretendToBeVisual: true });
   const { window } = dom;
   window.scrollTo = () => {};
-  window.fetch = globalThis.fetch; // jsdom has no fetch; give it Node's
+  window.fetch = globalThis.fetch;
+  window.confirm = () => true; // jsdom has no fetch; give it Node's
   // jsdom has no WebCrypto subtle (its window.crypto is a getter-only
   // property), so define Node's webcrypto on the window. Real browsers
   // have window.crypto.subtle natively — this is test-env only.
@@ -125,10 +126,10 @@ async function unlock(doc, keyVal) {
   q("#keySubmit").click();
   for (let i = 0; i < 100; i++) {
     await new Promise((r) => setTimeout(r, 50));
-    if (doc.querySelectorAll("#folderGrid .folder-card").length === 9) return true;
+    if (doc.querySelectorAll("#folderGrid .folder-card").length === 10) return true;
     if (!q("#vaultApp").classList.contains("hidden") && q("#keyError") && !q("#keyError").classList.contains("hidden") && q("#keyModal").classList.contains("hidden") === false) return false;
   }
-  return doc.querySelectorAll("#folderGrid .folder-card").length === 9;
+  return doc.querySelectorAll("#folderGrid .folder-card").length === 10;
 }
 
 // Existing-format cloud vault (as created by the old build): 10 folders
@@ -139,11 +140,14 @@ async function unlock(doc, keyVal) {
   const existing = { folders, items: [
     { id:"old1", folderId:"f4", type:"link", title:"Example site", url:"https://example.com/page", pinned:false, createdAt:1 },
     { id:"old2", folderId:"f3", type:"note", title:"keep me", body:"still here https://example.org/x", pinned:false, createdAt:2 },
+    { id:"exp31", folderId:"f3", originalFolderId:"f3", type:"note", title:"expired trash", body:"gone", pinned:false, createdAt:3, deletedAt: Date.now()-31*86400000 },
+    { id:"keep29", folderId:"f3", originalFolderId:"f3", type:"note", title:"recent trash", body:"restore me", pinned:false, createdAt:4, deletedAt: Date.now()-29*86400000 },
+    { id:"trashfile", folderId:"f3", originalFolderId:"f3", type:"file", title:"trashed file", fileName:"x.bin", mime:"application/octet-stream", storagePath:"files/trashfile", iv:"AAAA", pinned:false, createdAt:5, deletedAt: Date.now()-1000 },
   ]};
+  store.files.set("files/trashfile", Buffer.from("ciphertext-blob"));
   const salt2 = C.b64encode(C.randomBytes(16));
   const env2 = await C.encryptJson(testKey, salt2, existing);
   store.row = { id:"vault", salt:salt2, ciphertext:env2 };
-  store.files.clear();
 }
 {
   const { doc } = await bootDom();
@@ -153,8 +157,8 @@ async function unlock(doc, keyVal) {
   if (!await unlock(doc, testKey)) fail("cloud-mode unlock did not open the vault in jsdom");
   const folderNames = [...doc.querySelectorAll("#folderGrid .folder-card-name")].map(e=>e.textContent);
   if (folderNames.includes("Links")) fail("Links folder still present after migration");
-  if (folderNames.length !== 9) fail("expected 9 folders after migration, got "+folderNames.length);
-  ok("Links folder removed by migration, 9 folders remain");
+  if (folderNames.length !== 10 || !folderNames.includes("Trash")) fail("expected 9 work folders + Trash after migration, got "+folderNames.join(","));
+  ok("Links folder removed by migration, 9 work folders + Trash remain");
   // migrated link item is now a note in Notes, URL in body, clickable
   const notesCard = [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Notes");
   notesCard.click();
@@ -212,6 +216,63 @@ async function unlock(doc, keyVal) {
   const rows = [...doc.querySelectorAll("#folderItems .item-row")].map((el) => el.textContent);
   if (!rows.some((t) => t.includes("cloud note title"))) fail("note from device one NOT visible on device two: " + JSON.stringify(rows));
   ok("second-device unlock shows the note added on device one — cross-device sync works");
+}
+
+// Trash: auto-purge 31d, keep 29d, restore-selected, empty-trash blob
+// removal, soft-delete via viewer, restore-all.
+{
+  const { window, doc } = await bootDom();
+  const q = (s) => doc.querySelector(s);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (!await unlock(doc, testKey)) fail("trash-test unlock failed");
+  const persisted0 = await C.decryptJson(testKey, store.row.ciphertext);
+  if (persisted0.value.items.some(i=>i.id==="exp31")) fail("31-day trash item was not auto-purged on open");
+  if (!persisted0.value.items.some(i=>i.id==="keep29")) fail("29-day trash item was wrongly purged");
+  ok("auto-purge: 31-day trash item gone, 29-day item kept");
+  const openTrash = async () => {
+    const card = [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Trash");
+    if (!card) fail("Trash folder card missing");
+    card.click(); await wait(80);
+  };
+  await openTrash();
+  let rows = [...doc.querySelectorAll("#folderItems .item-row")];
+  if (rows.length !== 2) fail("expected 2 trash items, got "+rows.length+": "+rows.map(r=>r.textContent).join("|"));
+  if (!rows.some(r=>r.textContent.includes("auto-deletes in"))) fail("trash rows do not show days left");
+  ok("Trash shows items with days-left");
+  // restore selected (keep29)
+  const check = doc.querySelector('[data-select="keep29"]');
+  check.checked = true; check.dispatchEvent(new window.Event("change", { bubbles: true }));
+  q("#trashRestoreSel").click(); await wait(300);
+  rows = [...doc.querySelectorAll("#folderItems .item-row")];
+  if (rows.length !== 1 || rows[0].textContent.includes("recent trash")) fail("restore-selected did not remove keep29 from Trash");
+  ok("restore selected works");
+  // empty trash removes storage blob
+  if (!store.files.has("files/trashfile")) fail("trash file blob missing before empty");
+  q("#trashEmpty").click(); await wait(400);
+  rows = [...doc.querySelectorAll("#folderItems .item-row")];
+  if (rows.length !== 0) fail("empty trash left items behind");
+  if (store.files.has("files/trashfile")) fail("empty trash did not delete storage blob");
+  ok("empty trash permanently deletes items incl. storage blob");
+  // soft-delete an active note via viewer, then restore all
+  window.history.back(); await wait(250); // trash -> vault home
+  const notesCard = [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Notes");
+  notesCard.click(); await wait(80);
+  const row = [...doc.querySelectorAll("#folderItems .item-row")].find(r=>r.textContent.includes("recent trash"));
+  if (!row) fail("restored note not back in Notes folder");
+  row.click(); await wait(120);
+  if (q("#viewerDelete").classList.contains("hidden")) fail("Delete button missing in viewer");
+  q("#viewerDelete").click(); await wait(400);
+  if ([...doc.querySelectorAll("#folderItems .item-row")].some(r=>r.textContent.includes("recent trash"))) fail("soft-deleted note still in folder");
+  ok("delete via viewer moves note to Trash, gone from folder");
+  window.history.back(); await wait(250); // folder -> vault home
+  await openTrash();
+  q("#trashRestoreAll").click(); await wait(300);
+  if ([...doc.querySelectorAll("#folderItems .item-row")].length !== 0) fail("restore-all left items in Trash");
+  window.history.back(); await wait(250);
+  [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Notes").click();
+  await wait(80);
+  if (![...doc.querySelectorAll("#folderItems .item-row")].some(r=>r.textContent.includes("recent trash"))) fail("restore-all did not return note to Notes");
+  ok("restore all returns items to original folder");
 }
 
 server.close();

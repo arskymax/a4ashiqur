@@ -112,6 +112,12 @@
         </div>
       </div>
       <input id="folderFileInput" type="file" class="hidden" accept="image/*,.pdf,.doc,.docx,.txt,.csv,.zip">
+      <div id="trashBulk" class="trash-bulk hidden">
+        <button type="button" id="trashRestoreSel" class="btn-small">Restore selected</button>
+        <button type="button" id="trashRestoreAll" class="btn-small">Restore all</button>
+        <button type="button" id="trashDeleteSel" class="btn-small btn-danger">Delete selected</button>
+        <button type="button" id="trashEmpty" class="btn-small btn-danger">Empty trash</button>
+      </div>
       <div id="folderItems" class="item-list"></div>
     </div>
   </div>
@@ -124,6 +130,7 @@
     <div id="itemForm"></div>
     <p id="itemError" class="key-error hidden"></p>
     <div class="key-actions">
+      <button id="itemDelete" type="button" class="btn-danger hidden">Delete</button>
       <button id="itemSave" type="button" class="btn-primary">Save</button>
       <button id="itemCancel" type="button" class="btn-ghost-light">Cancel</button>
     </div>
@@ -138,6 +145,9 @@
       <button id="viewerPin" type="button" class="btn-small">Pin</button>
       <button id="viewerEdit" type="button" class="btn-small">Edit</button>
       <button id="viewerDownload" type="button" class="btn-small">Download</button>
+      <button id="viewerDelete" type="button" class="btn-small btn-danger">Delete</button>
+      <button id="viewerRestore" type="button" class="btn-small hidden">Restore</button>
+      <button id="viewerPurge" type="button" class="btn-small btn-danger hidden">Delete permanently</button>
     </div>
   </div>
   <div id="viewerBody" class="viewer-body"></div>

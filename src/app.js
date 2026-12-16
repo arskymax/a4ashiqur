@@ -568,7 +568,52 @@ async function flushPendingSync() {
   } catch { /* saveVault already toasts on failure */ }
 }
 
-function folderItems(fid) { return vault.items.filter((i) => i.folderId === fid); }
+const TRASH_ID = "__trash__";
+const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const trashSelected = new Set();
+function folderItems(fid) { return vault.items.filter((i) => i.folderId === fid && !i.deletedAt); }
+function trashItems() {
+  return vault.items.filter((i) => i.deletedAt)
+    .sort((a, b) => b.deletedAt - a.deletedAt);
+}
+function trashDaysLeft(i) {
+  return Math.max(0, Math.ceil((i.deletedAt + TRASH_RETENTION_MS - Date.now()) / 86400000));
+}
+function softDeleteItem(item) {
+  item.originalFolderId = item.folderId;
+  item.deletedAt = Date.now();
+  item.pinned = false;
+}
+function restoreItem(item) {
+  const target = vault.folders.find((f) => f.id === item.originalFolderId)
+    || vault.folders.find((f) => f.name === "Notes") || vault.folders[0];
+  if (target) item.folderId = target.id;
+  delete item.deletedAt;
+  delete item.originalFolderId;
+  trashSelected.delete(item.id);
+}
+// Permanently remove one item, including its encrypted storage blob.
+// Throws (keeping the metadata, so it stays retryable in Trash) if the
+// storage delete fails or we are offline.
+async function purgeItem(item) {
+  if (item.storagePath && CLOUD_CONFIGURED) {
+    if (cloudOffline) throw new Error("offline");
+    await window.A4Cloud.deleteFile(SUPABASE_URL, SUPABASE_ANON_KEY, item.storagePath);
+  }
+  vault.items = vault.items.filter((x) => x.id !== item.id);
+  trashSelected.delete(item.id);
+  if (blobUrlCache.has(item.id)) { try { URL.revokeObjectURL(blobUrlCache.get(item.id)); } catch { /* ignore */ } blobUrlCache.delete(item.id); }
+}
+// Auto-purge Trash items older than 30 days. Returns true if changed.
+async function purgeExpiredTrash() {
+  const expired = trashItems().filter((i) => Date.now() - i.deletedAt > TRASH_RETENTION_MS);
+  let changed = false;
+  for (const item of expired) {
+    try { await purgeItem(item); changed = true; }
+    catch { /* keep metadata; retry on next open/sync */ }
+  }
+  return changed;
+}
 function sortItems(list) {
   // Pinned items first (so they stay easy to reach without a filter
   // row), then newest first.
@@ -592,8 +637,9 @@ async function openVault(enteredKey) {
   window.scrollTo({ top: 0 });
   vault = await loadVaultForSession(enteredKey); // throws decrypt-failed / unreachable
   const migrated = normalizeVault(vault);
+  const purged = await purgeExpiredTrash();
   cloudPending = false;
-  if (migrated) { try { await saveVault(); } catch { /* will retry on next save */ } }
+  if (migrated || purged) { try { await saveVault(); } catch { /* will retry on next save */ } }
   await flushPendingSync();
   setVaultMode();
   renderVault();
@@ -688,7 +734,11 @@ function renderVault() {
         <button type="button" data-move="1" data-id="${f.id}" ${idx === vault.folders.length - 1 ? "disabled" : ""} title="Move down">↓</button>
       </span>
     </div>`;
-  }).join("");
+  }).join("") + `<div class="folder-card trash-card" data-id="${TRASH_ID}">
+      <span class="folder-icon">🗑️</span>
+      <span class="folder-card-name">Trash</span>
+      <span class="folder-count">${trashItems().length} item${trashItems().length === 1 ? "" : "s"} · auto-deletes after 30 days</span>
+    </div>`;
   $$("#folderGrid .folder-card").forEach((c) => c.addEventListener("click", (e) => {
     if (e.target.closest("[data-move]")) return;
     currentFolderId = c.dataset.id;
@@ -706,7 +756,7 @@ function renderVault() {
   // Search / filter results across folders
   const results = $("#vaultResults");
   if (searching) {
-    const list = sortItems(vault.items.filter(matchesVaultQuery));
+    const list = sortItems(vault.items.filter((i) => !i.deletedAt && matchesVaultQuery(i)));
     results.classList.remove("hidden");
     results.innerHTML = list.length
       ? `<h3 class="section-title">${list.length} result${list.length === 1 ? "" : "s"}</h3><div class="item-list">${list.map(itemRow).join("")}</div>`
@@ -720,26 +770,44 @@ function renderVault() {
 }
 
 function itemRow(i) {
+  const inTrash = !!i.deletedAt;
+  const sub = inTrash
+    ? `Deleted ${new Date(i.deletedAt).toLocaleDateString()} · auto-deletes in ${trashDaysLeft(i)} day${trashDaysLeft(i) === 1 ? "" : "s"}`
+    : itemSubtitle(i);
   return `<div class="item-row" data-id="${i.id}">
+    ${inTrash ? `<input type="checkbox" class="trash-check" data-select="${i.id}" ${trashSelected.has(i.id) ? "checked" : ""} aria-label="Select item">` : ""}
     ${itemThumb(i)}
     <div class="item-row-text">
       <span class="item-row-title">${i.pinned ? "📌 " : ""}${esc(i.title || i.name || i.fileName || "(untitled)")}</span>
-      <span class="item-row-sub">${esc(itemSubtitle(i))}</span>
+      <span class="item-row-sub">${esc(sub)}</span>
     </div>
     <span class="item-row-type">${esc(i.type)}</span>
   </div>`;
 }
 function bindItemRows(root) {
-  $$(".item-row", root).forEach((r) => r.addEventListener("click", () => { pushHist({ level: "viewer", id: r.dataset.id }); openViewer(r.dataset.id); }));
+  $$(".item-row", root).forEach((r) => r.addEventListener("click", (e) => {
+    if (e.target.closest(".trash-check")) return;
+    pushHist({ level: "viewer", id: r.dataset.id }); openViewer(r.dataset.id);
+  }));
+  $$(".trash-check", root).forEach((c) => c.addEventListener("change", () => {
+    if (c.checked) trashSelected.add(c.dataset.select); else trashSelected.delete(c.dataset.select);
+  }));
 }
 
 function renderFolderView() {
-  const f = vault.folders.find((x) => x.id === currentFolderId);
+  const isTrash = currentFolderId === TRASH_ID;
+  const f = isTrash ? { id: TRASH_ID, name: "Trash" } : vault.folders.find((x) => x.id === currentFolderId);
   if (!f) { currentFolderId = null; return renderVault(); }
-  $("#folderName").textContent = f.name;
-  const list = sortItems(folderItems(f.id).filter(matchesVaultQuery));
+  $("#folderName").textContent = isTrash ? "🗑️ Trash" : f.name;
+  $("#folderRename").classList.toggle("hidden", isTrash);
+  $$("#folderView .folder-actions").forEach((el) => el.classList.toggle("hidden", isTrash));
+  $("#trashBulk").classList.toggle("hidden", !isTrash);
+  const list = isTrash
+    ? trashItems().filter(matchesVaultQuery)
+    : sortItems(folderItems(f.id).filter(matchesVaultQuery));
   const box = $("#folderItems");
-  box.innerHTML = list.length ? list.map(itemRow).join("") : `<p class="empty">This folder is empty. Add a note, contact or file.</p>`;
+  box.innerHTML = list.length ? list.map(itemRow).join("")
+    : `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, contact or file."}</p>`;
   bindItemRows(box);
   hydrateThumbs(box);
 }
@@ -753,6 +821,7 @@ function openItemModal({ title, fieldsHtml, onSave }) {
   $("#itemModalTitle").textContent = title;
   $("#itemForm").innerHTML = fieldsHtml;
   $("#itemError").classList.add("hidden");
+  $("#itemDelete").classList.toggle("hidden", !editingItemId);
   $("#itemModal").classList.remove("hidden");
   const first = $("#itemForm input, #itemForm textarea");
   if (first) setTimeout(() => first.focus(), 50);
@@ -895,6 +964,12 @@ async function openViewer(id) {
   const body = $("#viewerBody");
   body.innerHTML = `<p class="viewer-text">Opening…</p>`;
   $("#viewerPin").textContent = item.pinned ? "Unpin" : "Pin";
+  const inTrash = !!item.deletedAt;
+  $("#viewerPin").classList.toggle("hidden", inTrash);
+  $("#viewerEdit").classList.toggle("hidden", inTrash);
+  $("#viewerDelete").classList.toggle("hidden", inTrash);
+  $("#viewerRestore").classList.toggle("hidden", !inTrash);
+  $("#viewerPurge").classList.toggle("hidden", !inTrash);
   $("#viewer").classList.remove("hidden");
   let inner = "";
   try {
@@ -946,6 +1021,12 @@ function initVault() {
     if (!item) return;
     item.pinned = !item.pinned; saveVault();
     $("#viewerPin").textContent = item.pinned ? "Unpin" : "Pin";
+  const inTrash = !!item.deletedAt;
+  $("#viewerPin").classList.toggle("hidden", inTrash);
+  $("#viewerEdit").classList.toggle("hidden", inTrash);
+  $("#viewerDelete").classList.toggle("hidden", inTrash);
+  $("#viewerRestore").classList.toggle("hidden", !inTrash);
+  $("#viewerPurge").classList.toggle("hidden", !inTrash);
     renderVault(); toast(item.pinned ? "Pinned" : "Unpinned");
   });
   $("#viewerEdit").addEventListener("click", () => {
@@ -953,6 +1034,64 @@ function initVault() {
     if (!item) return;
     closeViewer(); startEdit(item);
   });
+  const confirmAction = (msg) => { try { return window.confirm(msg); } catch { return true; } };
+  $("#viewerDelete").addEventListener("click", async () => {
+    const item = vault.items.find((i) => i.id === viewingItemId);
+    if (!item || !confirmAction("Move this to Trash? It will auto-delete after 30 days.")) return;
+    softDeleteItem(item);
+    await saveVault();
+    toast("Moved to Trash");
+    if (!goBack()) { closeViewer(); renderVault(); }
+  });
+  $("#viewerRestore").addEventListener("click", async () => {
+    const item = vault.items.find((i) => i.id === viewingItemId);
+    if (!item) return;
+    restoreItem(item);
+    await saveVault();
+    toast("Restored");
+    if (!goBack()) { closeViewer(); renderVault(); }
+  });
+  $("#viewerPurge").addEventListener("click", async () => {
+    const item = vault.items.find((i) => i.id === viewingItemId);
+    if (!item || !confirmAction("Delete permanently? This cannot be undone.")) return;
+    try { await purgeItem(item); } catch { toast("Could not delete from cloud — item kept in Trash, try again online"); return; }
+    await saveVault();
+    toast("Deleted permanently");
+    if (!goBack()) { closeViewer(); renderVault(); }
+  });
+  $("#itemDelete").addEventListener("click", async () => {
+    const item = vault.items.find((i) => i.id === editingItemId);
+    if (!item || !confirmAction("Move this to Trash? It will auto-delete after 30 days.")) return;
+    softDeleteItem(item);
+    $("#itemModal").classList.add("hidden");
+    await saveVault();
+    toast("Moved to Trash");
+    // Pop modal + viewer levels back to the folder.
+    if (histStack.length > 2 && histStack[histStack.length - 2].level === "viewer") {
+      suppressPop = true; setTimeout(() => { suppressPop = false; }, 300);
+      histStack = histStack.slice(0, -2);
+      history.go(-2);
+      renderVault();
+    } else if (!goBack()) renderVault();
+  });
+  const bulkRestore = async (items) => {
+    if (!items.length) { toast("Nothing selected"); return; }
+    items.forEach(restoreItem);
+    await saveVault(); renderVault();
+    toast(`Restored ${items.length} item${items.length === 1 ? "" : "s"}`);
+  };
+  const bulkPurge = async (items, label) => {
+    if (!items.length) { toast("Nothing selected"); return; }
+    if (!confirmAction(`${label} ${items.length} item${items.length === 1 ? "" : "s"} permanently? This cannot be undone.`)) return;
+    let failed = 0;
+    for (const item of [...items]) { try { await purgeItem(item); } catch { failed++; } }
+    await saveVault(); renderVault();
+    toast(failed ? `${failed} item(s) could not be deleted from cloud — kept in Trash` : "Deleted permanently");
+  };
+  $("#trashRestoreSel").addEventListener("click", () => bulkRestore(trashItems().filter((i) => trashSelected.has(i.id))));
+  $("#trashRestoreAll").addEventListener("click", () => bulkRestore(trashItems()));
+  $("#trashDeleteSel").addEventListener("click", () => bulkPurge(trashItems().filter((i) => trashSelected.has(i.id)), "Delete"));
+  $("#trashEmpty").addEventListener("click", () => bulkPurge(trashItems(), "Empty trash — delete"));
   $("#viewerDownload").addEventListener("click", () => {
     const item = vault.items.find((i) => i.id === viewingItemId);
     if (item) downloadItem(item);
