@@ -126,10 +126,10 @@ async function unlock(doc, keyVal) {
   q("#keySubmit").click();
   for (let i = 0; i < 100; i++) {
     await new Promise((r) => setTimeout(r, 50));
-    if (doc.querySelectorAll("#folderGrid .folder-card").length === 10) return true;
+    if (doc.querySelectorAll("#folderGrid .folder-card").length === 7) return true;
     if (!q("#vaultApp").classList.contains("hidden") && q("#keyError") && !q("#keyError").classList.contains("hidden") && q("#keyModal").classList.contains("hidden") === false) return false;
   }
-  return doc.querySelectorAll("#folderGrid .folder-card").length === 10;
+  return doc.querySelectorAll("#folderGrid .folder-card").length === 7;
 }
 
 // Existing-format cloud vault (as created by the old build): 10 folders
@@ -142,6 +142,9 @@ async function unlock(doc, keyVal) {
     { id:"old2", folderId:"f3", type:"note", title:"keep me", body:"still here https://example.org/x", pinned:false, createdAt:2 },
     { id:"exp31", folderId:"f3", originalFolderId:"f3", type:"note", title:"expired trash", body:"gone", pinned:false, createdAt:3, deletedAt: Date.now()-31*86400000 },
     { id:"keep29", folderId:"f3", originalFolderId:"f3", type:"note", title:"recent trash", body:"restore me", pinned:false, createdAt:4, deletedAt: Date.now()-29*86400000 },
+    { id:"bm1", folderId:"f5", type:"link", title:"Bookmark site", url:"https://bookmark.example.com", pinned:false, createdAt:7 },
+    { id:"ct1", folderId:"f6", type:"contact", title:"Rahim", name:"Rahim", phone:"9876543210", email:"rahim@example.com", pinned:false, createdAt:8 },
+    { id:"id1", folderId:"f9", type:"note", title:"Big idea", body:"idea body www.example.org/plan", pinned:false, createdAt:9 },
     { id:"pi1", folderId:"f0", type:"note", title:"person data", body:"in working file", pinned:false, createdAt:6 },
     { id:"trashfile", folderId:"f3", originalFolderId:"f3", type:"file", title:"trashed file", fileName:"x.bin", mime:"application/octet-stream", storagePath:"files/trashfile", iv:"AAAA", pinned:false, createdAt:5, deletedAt: Date.now()-1000 },
   ]};
@@ -158,8 +161,22 @@ async function unlock(doc, keyVal) {
   if (!await unlock(doc, testKey)) fail("cloud-mode unlock did not open the vault in jsdom");
   const folderNames = [...doc.querySelectorAll("#folderGrid .folder-card-name")].map(e=>e.textContent);
   if (folderNames.includes("Links")) fail("Links folder still present after migration");
-  if (folderNames.length !== 10 || !folderNames.includes("Trash")) fail("expected 9 work folders + Trash after migration, got "+folderNames.join(","));
-  ok("Links folder removed by migration, 9 work folders + Trash remain");
+  if (folderNames.length !== 7 || !folderNames.includes("Trash")) fail("expected 6 work folders + Trash after migration, got "+folderNames.join(","));
+  for (const gone of ["Links","Bookmarks","Contacts","Ideas"]) if (folderNames.includes(gone)) fail(gone+" folder still present");
+  ok("Links/Bookmarks/Contacts/Ideas removed, 6 work folders + Trash remain");
+  {
+    const mig = await C.decryptJson(testKey, store.row.ciphertext);
+    const notesId = mig.value.folders.find(f=>f.name==="Notes").id;
+    for (const id of ["old1","bm1","ct1","id1"]) {
+      const it = mig.value.items.find(i=>i.id===id);
+      if (!it || it.type!=="note" || it.folderId!==notesId) fail("migration item "+id+" not a note in Notes: "+JSON.stringify(it));
+    }
+    const ct = mig.value.items.find(i=>i.id==="ct1");
+    if (!ct.body.includes("9876543210") || !ct.body.includes("rahim@example.com")) fail("contact details lost in migration");
+    const bm = mig.value.items.find(i=>i.id==="bm1");
+    if (!bm.body.includes("https://bookmark.example.com")) fail("bookmark URL lost in migration");
+    ok("removed-folder items migrated to Notes preserving content");
+  }
   // migrated link item is now a note in Notes, URL in body, clickable
   const notesCard = [...doc.querySelectorAll("#folderGrid .folder-card")].find(c=>c.querySelector(".folder-card-name").textContent==="Notes");
   notesCard.click();

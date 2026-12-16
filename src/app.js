@@ -328,7 +328,7 @@ const VAULT_KEY = "oxomic_vault_v1";          // legacy local-only plaintext (mi
 const VAULT_LOCAL_ENC_KEY = "a4ashiqur_vault_local_v2"; // encrypted local-only envelope
 const VAULT_CACHE_KEY = "oxomic_vault_cache_v1";   // encrypted cloud envelope cache (offline)
 const VAULT_PENDING_KEY = "oxomic_vault_pending_v1"; // "1" when a cloud save is waiting to sync
-const DEFAULT_FOLDERS = ["Working File", "Photos", "Documents", "Notes", "Bookmarks", "Contacts", "Files", "Finance", "Ideas"];
+const DEFAULT_FOLDERS = ["Working File", "Photos", "Documents", "Notes", "Files", "Finance"];
 let vault = null;
 let currentFolderId = null;
 let vaultQuery = "";
@@ -353,44 +353,74 @@ function defaultVault() {
 function normalizeVault(v) {
   if (!v || !Array.isArray(v.folders) || !Array.isArray(v.items)) return false;
   let changed = false;
-  for (const item of v.items) {
-    if (item.type === "link") {
-      const parts = [item.url || "", item.body || item.description || ""].filter(Boolean);
-      item.type = "note";
-      item.body = parts.join("\n\n");
-      if (!item.title) item.title = item.url || "Link";
-      delete item.url;
-      changed = true;
-    }
-  }
   const piFolder = v.folders.find((f) => f.name === "Personal Information" && !f.parentId);
   if (piFolder && !v.folders.some((f) => f.name === "Working File")) {
     piFolder.name = "Working File"; // items stay exactly where they are
     changed = true;
   }
-  const linksFolder = v.folders.find((f) => f.name === "Links");
-  if (linksFolder) {
-    const notesFolder = v.folders.find((f) => f.name === "Notes" && f.id !== linksFolder.id);
-    const target = notesFolder || v.folders.find((f) => f.id !== linksFolder.id);
-    if (target) {
-      for (const item of v.items) if (item.folderId === linksFolder.id) item.folderId = target.id;
-      v.folders = v.folders.filter((f) => f.id !== linksFolder.id);
-    } else {
-      linksFolder.name = "Notes"; // only folder left — keep it, renamed
+  // Removed folders (Links, Bookmarks, Contacts, Ideas): migrate every
+  // item in them into Notes as a readable note, preserving all content.
+  // Idempotent: folders are gone and items are notes after one run.
+  const REMOVED = ["Links", "Bookmarks", "Contacts", "Ideas"];
+  const removedFolders = v.folders.filter((f) => REMOVED.includes(f.name) && !f.parentId);
+  const convertToNote = (item) => {
+    if (item.type === "note") return;
+    const parts = [];
+    if (item.type === "contact") {
+      if (item.name) parts.push(item.name);
+      if (item.phone) parts.push(item.phone);
+      if (item.email) parts.push(item.email);
     }
+    if (item.url) parts.push(item.url);
+    if (item.body) parts.push(item.body);
+    if (item.description) parts.push(item.description);
+    item.type = "note";
+    item.body = parts.join("\n");
+    if (!item.title) item.title = item.name || item.url || "Note";
+    delete item.url; delete item.phone; delete item.email; delete item.name;
+    changed = true;
+  };
+  // Old link/contact items anywhere become notes (add options removed).
+  for (const item of v.items) if (item.type === "link" || item.type === "contact") convertToNote(item);
+  if (removedFolders.length) {
+    let notesFolder = v.folders.find((f) => f.name === "Notes" && !f.parentId);
+    if (!notesFolder) {
+      notesFolder = { id: "notes-" + Math.random().toString(36).slice(2, 9), name: "Notes" };
+      v.folders.push(notesFolder);
+    }
+    const removedIds = new Set();
+    for (const rf of removedFolders) {
+      // include any subfolders under a removed folder
+      const queue = [rf.id];
+      while (queue.length) {
+        const cur = queue.shift();
+        if (removedIds.has(cur)) continue;
+        removedIds.add(cur);
+        for (const f of v.folders) if (f.parentId === cur) queue.push(f.id);
+      }
+    }
+    for (const item of v.items) {
+      if (removedIds.has(item.folderId)) { convertToNote(item); item.folderId = notesFolder.id; }
+      if (item.originalFolderId && removedIds.has(item.originalFolderId)) item.originalFolderId = notesFolder.id;
+    }
+    v.folders = v.folders.filter((f) => !removedIds.has(f.id));
     changed = true;
   }
   return changed;
 }
 // Render note text with pasted URLs as clickable links (escaped first).
 function linkify(text) {
-  return esc(text).replace(/https?:\/\/[^\s<]+/g, (u) => {
-    const clean = u.replace(/[).,;!?]+$/, "");
-    const tail = u.slice(clean.length);
-    return `<a href="${clean}" target="_blank" rel="noopener noreferrer">${clean}</a>${tail}`;
-  }).replace(/\n/g, "<br>");
+  // Escape first (no XSS from note text), then linkify http/https,
+  // www. and bare domains. Links open in a new tab with safe rel.
+  return esc(text).replace(
+    /(https?:\/\/[^\s<]+|www\.[^\s<]+|[a-z0-9][a-z0-9-]*\.(?:com|in|org|net|io|co|app|dev|me|info|xyz)(?:\/[^\s<]*)?)/gi,
+    (u) => {
+      const clean = u.replace(/[).,;!?]+$/, "");
+      const tail = u.slice(clean.length);
+      const href = /^https?:\/\//i.test(clean) ? clean : "https://" + clean;
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer">${clean}</a>${tail}`;
+    }).replace(/\n/g, "<br>");
 }
-
 /* ---- Local-only storage (used when cloud is not configured) ----
    Stored ONLY as an encrypted envelope. The envelope itself is the
    verifier: a wrong key fails decryption and never opens the vault.
@@ -717,7 +747,7 @@ function itemThumb(i) {
     // Cloud photo: decrypted lazily by hydrateThumbs() after render.
     return `<span class="thumb thumb-icon" data-thumb="${esc(i.id)}">🖼️</span>`;
   }
-  const icon = { note: "📝", contact: "👤", file: "📄", photo: "🖼️" }[i.type] || "📄";
+  const icon = { note: "📝", file: "📄", photo: "🖼️" }[i.type] || "📄";
   return `<span class="thumb thumb-icon">${icon}</span>`;
 }
 // Fill in cloud photo thumbnails (decrypt on demand, then swap the icon).
@@ -736,7 +766,6 @@ async function hydrateThumbs(root) {
 }
 function itemSubtitle(i) {
   if (i.type === "note") return (i.body || "").slice(0, 60);
-  if (i.type === "contact") return [i.phone, i.email].filter(Boolean).join(" · ");
   if (i.type === "file" || i.type === "photo") return i.fileName || i.mime || "";
   return "";
 }
@@ -847,7 +876,7 @@ function renderFolderView() {
       <span class="item-row-sub">${recursiveItemCount(s.id)} item${recursiveItemCount(s.id) === 1 ? "" : "s"}${subfolders(s.id).length ? ` · ${subfolders(s.id).length} folder${subfolders(s.id).length === 1 ? "" : "s"}` : ""}</span></div>
       <span class="item-row-type">folder</span></div>`).join("");
   box.innerHTML = (subHtml + (list.length ? list.map(itemRow).join("") : ""))
-    || `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, contact, file or folder."}</p>`;
+    || `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, file or folder."}</p>`;
   $$(".subfolder-row", box).forEach((r) => r.addEventListener("click", () => {
     currentFolderId = r.dataset.folder;
     pushHist({ level: "folder", id: currentFolderId });
@@ -900,16 +929,6 @@ function startAdd(type) {
       toast("Note saved");
     },
   });
-  if (type === "contact") openItemModal({
-    title: "Add contact",
-    fieldsHtml: field("Name", "fName") + field("Phone", "fPhone", "", "tel") + field("Email", "fEmail", "", "email"),
-    onSave: () => {
-      const name = $("#fName").value.trim(), phone = $("#fPhone").value.trim(), email = $("#fEmail").value.trim();
-      if (!name && !phone && !email) return "Add a name, phone or email first.";
-      vault.items.push({ id: uid(), folderId: currentFolderId, type: "contact", title: name, name, phone, email, pinned: false, createdAt: Date.now() });
-      toast("Contact saved");
-    },
-  });
 }
 
 function startEdit(item) {
@@ -918,11 +937,6 @@ function startEdit(item) {
     title: "Edit note",
     fieldsHtml: field("Title", "fTitle", item.title) + field("Note", "fBody", item.body, "textarea"),
     onSave: () => { item.title = $("#fTitle").value.trim(); item.body = $("#fBody").value.trim(); toast("Note updated"); },
-  });
-  if (item.type === "contact") openItemModal({
-    title: "Edit contact",
-    fieldsHtml: field("Name", "fName", item.name) + field("Phone", "fPhone", item.phone, "tel") + field("Email", "fEmail", item.email, "email"),
-    onSave: () => { item.name = $("#fName").value.trim(); item.title = item.name; item.phone = $("#fPhone").value.trim(); item.email = $("#fEmail").value.trim(); toast("Contact updated"); },
   });
   if (item.type === "file" || item.type === "photo") openItemModal({
     title: "Rename file",
@@ -995,7 +1009,6 @@ async function downloadItem(item) {
   }
   let blob, name;
   if (item.type === "note") { blob = new Blob([`${item.title || ""}\n\n${item.body || ""}`], { type: "text/plain" }); name = `${(item.title || "note").replace(/[^\w-]+/g, "_")}.txt`; }
-  else if (item.type === "contact") { blob = new Blob([`BEGIN:VCARD\nVERSION:3.0\nFN:${item.name || ""}\nTEL:${item.phone || ""}\nEMAIL:${item.email || ""}\nEND:VCARD`], { type: "text/vcard" }); name = `${(item.name || "contact").replace(/[^\w-]+/g, "_")}.vcf`; }
   else return;
   downloadBlob(blob, name);
 }
@@ -1027,7 +1040,6 @@ async function openViewer(id) {
       const url = await blobUrlFor(item);
       inner = `<embed class="viewer-pdf" src="${esc(url)}" type="application/pdf">`;
     } else if (item.type === "note") inner = `<h3>${esc(item.title || "(untitled)")}</h3><p class="viewer-text">${linkify(item.body || "")}</p>`;
-    else if (item.type === "contact") inner = `<h3>${esc(item.name || "")}</h3><p class="viewer-text">Phone: ${esc(item.phone || "—")}<br>Email: ${esc(item.email || "—")}</p>`;
     else if (item.type === "file") inner = `<h3>${esc(item.title || item.fileName || "")}</h3><p class="viewer-text">${esc(item.fileName || "")} (${esc(item.mime || "")})</p>`;
   } catch {
     inner = `<p class="viewer-text">Could not open this item (it may not have synced yet).</p>`;
