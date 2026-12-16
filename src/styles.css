@@ -335,7 +335,7 @@ body {
 .vault-header {
   display: flex; justify-content: space-between; align-items: flex-start;
   gap: 12px;
-  padding: 18px 16px 12px;
+  padding: 14px 16px 8px;
   max-width: 720px; margin: 0 auto;
 }
 .vault-title { margin: 0; font-size: 24px; }
@@ -386,22 +386,26 @@ body {
 .folder-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 16px;
+  gap: 10px;
+  margin-top: 12px;
 }
 @media (min-width: 640px) { .folder-grid { grid-template-columns: 1fr 1fr 1fr; } }
 .folder-card {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 12px;
-  padding: 14px;
+  padding: 10px 12px;
   cursor: pointer;
-  display: flex; flex-direction: column; gap: 4px;
+  display: flex; flex-direction: column; gap: 2px;
   position: relative;
 }
-.folder-icon { font-size: 26px; }
-.folder-card-name { font-weight: 700; font-size: 15px; }
-.folder-count { font-size: 12px; color: rgba(255, 255, 255, 0.8); }
+.folder-icon { line-height: 0; color: #cfe6ff; }
+.folder-svg { width: 26px; height: 26px; }
+.thumb .folder-svg { width: 22px; height: 22px; }
+.folder-card.trash-card { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; }
+.folder-card.trash-card .folder-count { margin-left: auto; }
+.folder-card-name { font-weight: 700; font-size: 14px; }
+.folder-count { font-size: 11px; color: rgba(255, 255, 255, 0.8); }
 .folder-move { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; }
 .folder-move button {
   background: transparent; border: 0; color: rgba(255, 255, 255, 0.85);

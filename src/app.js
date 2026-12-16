@@ -328,7 +328,8 @@ const VAULT_KEY = "oxomic_vault_v1";          // legacy local-only plaintext (mi
 const VAULT_LOCAL_ENC_KEY = "a4ashiqur_vault_local_v2"; // encrypted local-only envelope
 const VAULT_CACHE_KEY = "oxomic_vault_cache_v1";   // encrypted cloud envelope cache (offline)
 const VAULT_PENDING_KEY = "oxomic_vault_pending_v1"; // "1" when a cloud save is waiting to sync
-const DEFAULT_FOLDERS = ["Working File", "Photos", "Documents", "Notes", "Files", "Finance"];
+const WORKING_FOLDER_NAME = "Working File"; // single place to rename this folder
+const DEFAULT_FOLDERS = [WORKING_FOLDER_NAME, "Photos", "Documents", "Notes", "Files", "Finance"];
 let vault = null;
 let currentFolderId = null;
 let vaultQuery = "";
@@ -354,8 +355,8 @@ function normalizeVault(v) {
   if (!v || !Array.isArray(v.folders) || !Array.isArray(v.items)) return false;
   let changed = false;
   const piFolder = v.folders.find((f) => f.name === "Personal Information" && !f.parentId);
-  if (piFolder && !v.folders.some((f) => f.name === "Working File")) {
-    piFolder.name = "Working File"; // items stay exactly where they are
+  if (piFolder && !v.folders.some((f) => f.name === WORKING_FOLDER_NAME)) {
+    piFolder.name = WORKING_FOLDER_NAME; // items stay exactly where they are
     changed = true;
   }
   // Removed folders (Links, Bookmarks, Contacts, Ideas): migrate every
@@ -745,9 +746,9 @@ function itemThumb(i) {
   if (i.type === "photo") {
     if (i.dataUrl) return `<img class="thumb" src="${esc(i.dataUrl)}" alt="">`;
     // Cloud photo: decrypted lazily by hydrateThumbs() after render.
-    return `<span class="thumb thumb-icon" data-thumb="${esc(i.id)}">🖼️</span>`;
+    return `<span class="thumb thumb-icon" data-thumb="${esc(i.id)}">▦</span>`;
   }
-  const icon = { note: "📝", file: "📄", photo: "🖼️" }[i.type] || "📄";
+  const icon = { note: "✎", file: "▤", photo: "▦" }[i.type] || "▤";
   return `<span class="thumb thumb-icon">${icon}</span>`;
 }
 // Fill in cloud photo thumbnails (decrypt on demand, then swap the icon).
@@ -770,6 +771,23 @@ function itemSubtitle(i) {
   return "";
 }
 
+
+// Inline SVG folder icons (consistent stroke style, no emoji).
+function folderIcon(name) {
+  const paths = {
+    [WORKING_FOLDER_NAME]: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 3-3h0a3 3 0 0 1 3 3v2"/><path d="M3 13h18"/>',
+    "Photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
+    "Documents": '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
+    "Notes": '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6"/><path d="M15 17l3-3"/>',
+    "Files": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    "Finance": '<path d="M7 5h10M7 9h10M9 5c5 0 7 2 7 4s-2 4-7 4l7 6"/>',
+    "Trash": '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+    "_sub": '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/>',
+    "_folder": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  };
+  const d = paths[name] || paths._folder;
+  return `<svg class="folder-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+}
 function renderVault() {
   setVaultMode();
   // Filter chips
@@ -786,7 +804,7 @@ function renderVault() {
   $("#folderGrid").innerHTML = tops.map((f, idx) => {
     const n = recursiveItemCount(f.id);
     return `<div class="folder-card" data-id="${f.id}">
-      <span class="folder-icon">📁</span>
+      <span class="folder-icon">${folderIcon(f.name)}</span>
       <span class="folder-card-name">${esc(f.name)}</span>
       <span class="folder-count">${n} item${n === 1 ? "" : "s"}</span>
       <span class="folder-move">
@@ -795,7 +813,7 @@ function renderVault() {
       </span>
     </div>`;
   }).join("") + `<div class="folder-card trash-card" data-id="${TRASH_ID}">
-      <span class="folder-icon">🗑️</span>
+      <span class="folder-icon">${folderIcon("Trash")}</span>
       <span class="folder-card-name">Trash</span>
       <span class="folder-count">${trashItems().length} item${trashItems().length === 1 ? "" : "s"} · auto-deletes after 30 days</span>
     </div>`;
@@ -840,7 +858,7 @@ function itemRow(i) {
     ${inTrash ? `<input type="checkbox" class="trash-check" data-select="${i.id}" ${trashSelected.has(i.id) ? "checked" : ""} aria-label="Select item">` : ""}
     ${itemThumb(i)}
     <div class="item-row-text">
-      <span class="item-row-title">${i.pinned ? "📌 " : ""}${esc(i.title || i.name || i.fileName || "(untitled)")}</span>
+      <span class="item-row-title">${i.pinned ? "★ " : ""}${esc(i.title || i.name || i.fileName || "(untitled)")}</span>
       <span class="item-row-sub">${esc(sub)}</span>
     </div>
     <span class="item-row-type">${esc(i.type)}</span>
@@ -860,7 +878,7 @@ function renderFolderView() {
   const isTrash = currentFolderId === TRASH_ID;
   const f = isTrash ? { id: TRASH_ID, name: "Trash" } : vault.folders.find((x) => x.id === currentFolderId);
   if (!f) { currentFolderId = null; return renderVault(); }
-  $("#folderName").textContent = isTrash ? "🗑️ Trash" : folderPath(f.id);
+  $("#folderName").textContent = isTrash ? "Trash" : folderPath(f.id);
   $("#deleteSubfolder").classList.toggle("hidden", isTrash || !f.parentId);
   $("#folderRename").classList.toggle("hidden", isTrash);
   $$("#folderView .folder-actions").forEach((el) => el.classList.toggle("hidden", isTrash));
@@ -871,7 +889,7 @@ function renderFolderView() {
   const box = $("#folderItems");
   const subs = isTrash ? [] : subfolders(f.id);
   const subHtml = subs.map((s) => `<div class="item-row subfolder-row" data-folder="${s.id}">
-      <span class="thumb thumb-icon">📁</span>
+      <span class="thumb thumb-icon">${folderIcon("_sub")}</span>
       <div class="item-row-text"><span class="item-row-title">${esc(s.name)}</span>
       <span class="item-row-sub">${recursiveItemCount(s.id)} item${recursiveItemCount(s.id) === 1 ? "" : "s"}${subfolders(s.id).length ? ` · ${subfolders(s.id).length} folder${subfolders(s.id).length === 1 ? "" : "s"}` : ""}</span></div>
       <span class="item-row-type">folder</span></div>`).join("");
