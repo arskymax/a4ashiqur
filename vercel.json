@@ -10,79 +10,79 @@
     },
     {
       "source": "/news/:category",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/news",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/forex",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/gold",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/crypto",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/stock-market",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/finance",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/world",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/business",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/learn/:slug",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/learn",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/courses/:slug",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/courses",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/about",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/privacy",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/terms",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/contact",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/disclaimer",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/social",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ]
 }
