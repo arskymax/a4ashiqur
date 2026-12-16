@@ -118,6 +118,29 @@ if (readFull.getAttribute("rel") !== "noopener noreferrer") fail("read-full link
 ok("live news renders escaped with attribution; article links out to the source");
 doc.querySelector('[data-nav="home"]').click();
 await new Promise((r) => setTimeout(r, 50));
+if (doc.querySelectorAll("#view .ad-slot").length < 2) fail("reserved ad slots missing on home");
+if ([...doc.querySelectorAll("#view .ad-slot")].some((s) => s.textContent.trim())) fail("ad slot contains fake ad content");
+doc.querySelector('[data-nav="learn"]').click();
+await new Promise((r) => setTimeout(r, 50));
+if (doc.querySelectorAll("#view .learn-card").length < 6) fail("learn topics did not render");
+if (!doc.querySelector("#view").textContent.includes("not financial advice")) fail("risk disclaimer missing on Learn");
+doc.querySelector("#view .learn-card").click();
+await new Promise((r) => setTimeout(r, 50));
+if (!doc.querySelector("#view .article-title")) fail("learn article did not open");
+doc.querySelector('[data-nav="courses"]').click();
+await new Promise((r) => setTimeout(r, 50));
+const courseLinks = [...doc.querySelectorAll("#view .course-card .read-full")];
+if (courseLinks.length < 6) fail(`free courses did not render (${courseLinks.length})`);
+if (!courseLinks.every((a) => a.getAttribute("href").startsWith("https://"))) fail("course link not https");
+if (!doc.querySelector("#view").textContent.includes("BabyPips")) fail("BabyPips course missing");
+for (const page of ["privacy", "terms", "disclaimer", "contact"]) {
+  doc.querySelector(`.footer-links [data-page="${page}"]`).click();
+  await new Promise((r) => setTimeout(r, 30));
+  if (!doc.querySelector("#view .section-title")) fail(`policy page ${page} did not render`);
+}
+ok("learn topics, free courses, policy pages and collapsed ad slots render");
+doc.querySelector('[data-nav="home"]').click();
+await new Promise((r) => setTimeout(r, 50));
 
 // 2 clicks must NOT open the panel
 q("#siteTitle").click(); q("#siteTitle").click();

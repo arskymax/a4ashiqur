@@ -80,6 +80,9 @@ function applyHist(state) {
   } else if (state.level === "article") {
     if (vaultOpen) closeVault();
     showView("article", state.id);
+  } else if (state.level === "learn") {
+    if (vaultOpen) closeVault();
+    showView("learn-article", state.id);
   } else if (state.level === "vault") {
     if (!vaultOpen) { showView("home"); return; }
     currentFolderId = null;
@@ -193,6 +196,10 @@ function articleCard(a) {
   </article>`;
 }
 
+// Reserved ad positions for a future ad network. Empty and fully
+// collapsed until ads are connected — no fake ads, no layout shift.
+const adSlot = (id) => `<div class="ad-slot" data-ad-slot="${id}" aria-hidden="true"></div>`;
+
 function streamRow(a) {
   return `<article class="stream-row card" data-id="${esc(a.id)}">
     <img class="stream-img" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/300/200'">
@@ -223,6 +230,111 @@ function filteredArticles() {
   });
 }
 
+/* ================= Learn: tips, tricks & basics (original, education only) ================= */
+const RISK_DISCLAIMER = "Education only — not financial advice. Trading forex, gold, crypto and stocks is risky and most retail traders lose money. Nothing here is a buy/sell signal or a promise of profit. Practise on a demo account first and never trade money you cannot afford to lose.";
+const LEARN_TOPICS = [
+  { id: "l1", tag: "Basics", title: "Forex in plain words: pairs, pips and lots",
+    excerpt: "What EUR/USD actually means, what a pip is, and why lot size decides how fast money moves.",
+    body: [
+      "Forex is simply exchanging one currency for another. A pair like EUR/USD tells you how many US dollars one euro buys. If the number rises, the euro is getting stronger against the dollar; if it falls, the dollar is winning.",
+      "A pip is the standard small unit of price movement — for most pairs it is the fourth decimal place (0.0001). A lot is the size of your trade. A standard lot is 100,000 units, a mini lot 10,000 and a micro lot 1,000. The same 20-pip move means very different money on each size, which is why position size matters more than prediction.",
+      "Beginner rule: learn on the smallest size your demo allows, and always know, before you click, how much money one pip is worth on your trade."
+    ] },
+  { id: "l2", tag: "Risk management", title: "The 1% rule: how traders survive losing streaks",
+    excerpt: "Risk a tiny, fixed slice of your account per trade so no single loss — or bad week — can finish you.",
+    body: [
+      "Every trader loses trades, including professionals. The difference between surviving and blowing an account is usually position size, not accuracy. The classic guideline is to risk no more than about 1% of your account on any single trade.",
+      "Work backwards: decide where your stop-loss goes first (the price that proves your idea wrong), measure that distance in pips, then choose a lot size so that distance equals roughly 1% of your balance. If the stop is far away, the lot size must be smaller.",
+      "With 1% risk, even ten losses in a row cost about 10% of the account — painful, but recoverable. With 10% risk per trade, the same streak nearly wipes you out. Survival first, growth second."
+    ] },
+  { id: "l3", tag: "Chart reading", title: "Support, resistance and trend: read a chart in 60 seconds",
+    excerpt: "Three questions to ask any chart before anything else: which way is it trending, and where did price turn before?",
+    body: [
+      "Start with the trend. Higher highs and higher lows means buyers are in control; lower highs and lower lows means sellers are. Sideways means neither — and sideways markets punish trend-following ideas.",
+      "Support is a price area where falls have stopped before; resistance is where rises have stopped. Treat them as zones, not exact lines, and expect price to react near them rather than bounce perfectly.",
+      "A simple routine: look at the daily chart for direction, then a lower timeframe for timing. Trading with the bigger trend, near a clear level, beats guessing in the middle of nowhere."
+    ] },
+  { id: "l4", tag: "Chart reading", title: "Candlesticks without the magic: what one candle really says",
+    excerpt: "Open, high, low, close — a candle is a story of a fight between buyers and sellers, not a prediction machine.",
+    body: [
+      "Each candle shows four prices for its period: where price opened, the highest and lowest it reached, and where it closed. A long body means one side dominated; long wicks mean price went somewhere and got rejected.",
+      "Single candle names matter less than location. A strong rejection wick at a known support zone says more than the same candle in the middle of a range. Context first, pattern second.",
+      "Wait for the candle to close before judging it. A candle that looks perfect halfway through its period can finish as the opposite signal."
+    ] },
+  { id: "l5", tag: "Psychology", title: "Revenge trading, FOMO and overtrading: the three account killers",
+    excerpt: "Most blown accounts are not bad analysis — they are emotional decisions made in the five minutes after a loss.",
+    body: [
+      "Revenge trading is jumping straight back in, bigger, to win back a loss. FOMO is entering late because price is running without you. Overtrading is taking mediocre setups out of boredom. All three feel urgent and all three are expensive.",
+      "Practical defences: a daily loss limit after which you stop, a fixed number of trades per day, and a written plan you check before entering. If a trade is not in the plan, it does not happen.",
+      "Keep a simple journal: why you entered, where the stop was, how you felt. After a month, your own patterns will be obvious — and fixable."
+    ] },
+  { id: "l6", tag: "Gold", title: "Trading gold (XAU/USD): why it moves and why it bites",
+    excerpt: "Gold reacts to the dollar, interest rates and fear — and it moves fast enough to punish oversized positions.",
+    body: [
+      "Gold is priced in US dollars, so a stronger dollar usually pressures gold and a weaker dollar supports it. Real interest rates matter too: when holding cash pays well, gold (which pays nothing) looks less attractive, and the reverse also holds.",
+      "In panics, money often runs to gold as a safe haven — but not always, and not instantly. News spikes around US data releases can move gold many dollars in minutes.",
+      "Because gold's daily range is large, position size must be smaller than beginners expect. Check what one point of movement is worth on your lot size before trading it live; demo first."
+    ] },
+  { id: "l7", tag: "Crypto", title: "Crypto trading basics: volatility, custody and scams",
+    excerpt: "24/7 markets, huge swings, and more scams than any other market — the safety rules come before the strategy.",
+    body: [
+      "Crypto trades around the clock and routinely moves several percent in a day. That volatility cuts both ways: use smaller position sizes than you would in forex, and expect weekend gaps in liquidity.",
+      "Custody is part of trading. Use strong unique passwords, two-factor authentication, and be careful with links and 'support' messages — exchanges never ask for your password or seed phrase. Anyone promising guaranteed returns is running a scam.",
+      "Learn order types on small amounts first: market orders execute immediately at the available price, limit orders wait for your price. In fast markets the difference matters."
+    ] },
+  { id: "l8", tag: "Beginner mistakes", title: "10 beginner mistakes that cost real money",
+    excerpt: "No stop-loss, huge leverage, trading news spikes blind, copying signals — the classics, and how to avoid each.",
+    body: [
+      "The list is familiar because almost everyone makes them: trading without a stop-loss, using maximum leverage, risking rent money, copying strangers' signals, trading every pair at once, and quitting the demo after three lucky days.",
+      "Also common: moving the stop-loss further away when losing, adding to losing trades, ignoring the economic calendar before big releases, and judging a strategy by one week of results.",
+      "The fix is boring and works: one market, one simple plan, small fixed risk, a journal, and months of demo practice before real money. Boring is what survival looks like."
+    ] },
+  { id: "l9", tag: "Glossary", title: "Glossary: spread, leverage, margin, swap and slippage",
+    excerpt: "The five cost words every trader must understand before opening a live account.",
+    body: [
+      "Spread is the gap between buy and sell price — your first cost on every trade. Leverage lets you control a position larger than your deposit; it multiplies both gains and losses, which is why small accounts with big leverage die fast.",
+      "Margin is the deposit locked to keep a leveraged trade open; if losses eat too much of it, the broker closes your trades (a margin call / stop-out). Swap is the overnight financing charge or credit for holding a position past the daily rollover.",
+      "Slippage is getting a worse price than requested, common in fast news moves. None of these are hidden traps — they are the normal costs of trading, and your plan must survive them."
+    ] },
+];
+
+/* ================= Free courses (verified links, plain, no affiliate) ================= */
+const COURSES = [
+  { name: "School of Pipsology", provider: "BabyPips", level: "Beginner → Intermediate", topic: "Forex",
+    covers: "The classic structured forex curriculum: pairs, pips, leverage, chart reading, support/resistance, risk and psychology, in short written lessons with quizzes.",
+    review: "Strength: the most complete free forex foundation, in plain language. Limit: text-only, some examples feel dated, and some advanced material sits behind their premium tier — the core school path is free.",
+    url: "https://www.babypips.com/learn/forex" },
+  { name: "IG Academy", provider: "IG", level: "Beginner → Advanced", topic: "Forex & Trading",
+    covers: "Step-by-step interactive courses: how trading works, orders and leverage, planning and risk management, technical analysis and trading psychology, with quizzes.",
+    review: "Strength: polished, structured and genuinely free. Limit: it is a broker's academy, so examples lean toward their products (CFDs) — learn the concepts, ignore the sales path.",
+    url: "https://www.ig.com/en/learn-to-trade/ig-academy" },
+  { name: "Binance Academy", provider: "Binance", level: "Beginner → Intermediate", topic: "Crypto",
+    covers: "Crypto and blockchain fundamentals, wallets and security, trading basics, DeFi and Web3, in articles, videos and structured tracks with quizzes.",
+    review: "Strength: huge free library, good on security and custody. Limit: exchange-run, so product content mixes with education; a few university-style courses are paid — the main tracks are free.",
+    url: "https://www.binance.com/en/academy" },
+  { name: "Zerodha Varsity", provider: "Zerodha", level: "Beginner → Intermediate", topic: "Stocks (India)",
+    covers: "Free textbook-style modules on Indian stock markets, technical analysis, futures, options and personal finance, written for Indian learners.",
+    review: "Strength: clear, honest, India-specific and completely free. Limit: focused on Indian equities/derivatives, not forex pairs.",
+    url: "https://zerodha.com/varsity/" },
+  { name: "Investopedia — Dictionary & Tutorials", provider: "Investopedia", level: "Beginner", topic: "All markets",
+    covers: "The reference dictionary of finance plus tutorials on trading, forex, crypto, options and economics. Best used as a lookup companion while learning elsewhere.",
+    review: "Strength: any term you meet, explained reliably. Limit: it is a reference, not a step-by-step course, and some Academy courses are paid.",
+    url: "https://www.investopedia.com/" },
+  { name: "TradingView Education & Ideas", provider: "TradingView", level: "Beginner → Intermediate", topic: "Charting",
+    covers: "Free charts for forex, gold, crypto and stocks, paper trading to practise, and a large library of community chart ideas and education posts.",
+    review: "Strength: the best free place to practise reading real charts. Limit: community ideas vary wildly in quality — treat them as opinions, never as signals.",
+    url: "https://www.tradingview.com/education/" },
+  { name: "ChartSchool", provider: "StockCharts", level: "Intermediate", topic: "Technical analysis",
+    covers: "A deep free encyclopedia of technical analysis: chart patterns, indicators, overlays and market breadth, with example charts.",
+    review: "Strength: serious depth on indicators and patterns. Limit: stock-market flavoured and denser reading than BabyPips — better as a second step.",
+    url: "https://chartschool.stockcharts.com/" },
+  { name: "Khan Academy — Economics & Finance", provider: "Khan Academy", level: "Beginner", topic: "Money basics",
+    covers: "Free video lessons on money, banking, interest, inflation and how markets work — the background knowledge that makes trading news make sense.",
+    review: "Strength: world-class teaching, fully free, no sales angle. Limit: general finance, not trading technique.",
+    url: "https://www.khanacademy.org/economics-finance-domain" },
+];
+
+
 function showView(name, articleId) {
   currentView = name;
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === name));
@@ -238,11 +350,15 @@ function showView(name, articleId) {
         <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""}</p>
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
         <section class="hero"><p class="hero-kicker">Top story</p>${articleCard(first)}</section>
+        ${adSlot("home-below-hero")}
         <section class="section">
           <div class="section-head"><h2 class="section-title">Latest news</h2></div>
           <div class="stream">${stream.map(streamRow).join("")}</div>
         </section>
-        ${HOME_SECTIONS.map((cat) => sectionBlock(cat, list)).join("")}`;
+        ${HOME_SECTIONS.slice(0, 2).map((cat) => sectionBlock(cat, list)).join("")}
+        ${adSlot("home-between-sections")}
+        ${HOME_SECTIONS.slice(2).map((cat) => sectionBlock(cat, list)).join("")}
+        ${adSlot("home-footer")}`;
     } else {
       view.innerHTML = `
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
@@ -275,12 +391,82 @@ function showView(name, articleId) {
       <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) showView("home"); });
+  } else if (name === "learn") {
+    view.innerHTML = `<section class="section">
+      <div class="section-head"><h2 class="section-title">Learn — Tips &amp; Tricks</h2></div>
+      <p class="learn-intro">Original, plain-language lessons on forex, gold, crypto and trading survival. No signals, no hype — just the concepts that keep beginners alive long enough to learn.</p>
+      <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      <div class="grid">${LEARN_TOPICS.map((t) => `<article class="card learn-card" data-learn="${esc(t.id)}">
+        <div class="card-body"><span class="cat-tag">${esc(t.tag)}</span>
+        <h3 class="card-title">${esc(t.title)}</h3>
+        <p class="card-excerpt">${esc(t.excerpt)}</p></div></article>`).join("")}</div>
+    </section>`;
+    $$("#view .learn-card").forEach((c) => c.addEventListener("click", () => { pushHist({ level: "learn", id: c.dataset.learn }); showView("learn-article", c.dataset.learn); }));
+  } else if (name === "learn-article") {
+    const t = LEARN_TOPICS.find((x) => x.id === articleId);
+    if (!t) return showView("learn");
+    view.innerHTML = `<article class="article-full">
+      <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
+      <span class="cat-tag">${esc(t.tag)}</span>
+      <h2 class="article-title">${esc(t.title)}</h2>
+      ${t.body.map((p) => `<p>${esc(p)}</p>`).join("")}
+      <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+    </article>`;
+    $("#backHome").addEventListener("click", () => { if (!goBack()) showView("learn"); });
+  } else if (name === "courses") {
+    view.innerHTML = `<section class="section">
+      <div class="section-head"><h2 class="section-title">Free Courses</h2></div>
+      <p class="learn-intro">Hand-picked, genuinely free trading courses and resources. Each link goes to the original provider's website where you do the course. No affiliate links.</p>
+      <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      <div class="grid">${COURSES.map((c) => `<article class="card course-card">
+        <div class="card-body">
+          <span class="cat-tag">${esc(c.topic)}</span> <span class="cat-tag level-tag">${esc(c.level)}</span>
+          <h3 class="card-title">${esc(c.name)}</h3>
+          <p class="card-meta">by ${esc(c.provider)} · Free</p>
+          <p class="card-excerpt">${esc(c.covers)}</p>
+          <p class="course-review">${esc(c.review)}</p>
+          <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
+        </div></article>`).join("")}</div>
+    </section>`;
   } else if (name === "about") {
     view.innerHTML = `<section class="section about">
       <h2 class="section-title">About ${SITE_NAME}</h2>
       <p>${SITE_NAME} is an independent news and research site by Ashiqur, covering daily news, forex, finance, markets, crypto, business and world stories — short, plain summaries of the stories shaping the day.</p>
       <p>Headlines are refreshed through the day from public news feeds including ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk and Cointelegraph. Each story shows its source and links to the full report on the publisher's site.</p>
       <p>Everything here is free to read. No account, no sign-up, no paywall.</p>
+    </section>`;
+  } else if (name === "privacy") {
+    view.innerHTML = `<section class="section about">
+      <h2 class="section-title">Privacy Policy</h2>
+      <p><strong>What this site is.</strong> ${SITE_NAME} is an independent news and education website run by Ashiqur. It shows headlines and short summaries from public news feeds (including ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk and Cointelegraph), each credited to its publisher and linking to the original story, plus original educational articles and links to free courses on providers' own websites.</p>
+      <p><strong>Information we collect.</strong> You can read everything here without an account. We do not ask for your name, email or payment details. Like most websites, our hosting provider may process basic technical logs (such as IP address, browser type and pages visited) for security and reliability.</p>
+      <p><strong>Cookies, analytics and ads.</strong> This site may use cookies or similar technologies for basic functionality, anonymous traffic measurement, and — if advertising is enabled in future — to show and measure ads, including personalised ads where permitted. Third-party ad and analytics providers may set their own cookies under their own privacy policies. You can block or delete cookies in your browser settings; the site will still work.</p>
+      <p><strong>External links.</strong> News stories and courses live on other websites. Once you follow a link, that site's privacy policy applies, not ours.</p>
+      <p><strong>Children.</strong> This site is about financial markets and is not directed at children.</p>
+      <p><strong>Changes.</strong> If this policy changes, the updated version will be published on this page.</p>
+    </section>`;
+  } else if (name === "terms") {
+    view.innerHTML = `<section class="section about">
+      <h2 class="section-title">Terms of Use</h2>
+      <p>By using ${SITE_NAME} you agree to these terms. Content here is provided for general information and education only.</p>
+      <p><strong>News content.</strong> Headlines, summaries and images shown in the news sections come from third-party publishers' public feeds, are credited to them, and remain their property. Full stories are read on the publisher's website via the source link. If you are a rights holder and want a feed removed, contact us via the Contact page.</p>
+      <p><strong>Education content.</strong> Our Learn articles are original educational material. They are not financial advice, investment recommendations, or buy/sell signals, and they do not promise any profit.</p>
+      <p><strong>Free courses.</strong> Course listings link to external providers. We do not run those courses, charge for them, or guarantee their content, availability or pricing — always check the provider's own page.</p>
+      <p><strong>Fair use of this site.</strong> Do not scrape, overload, or misuse the site or its news API, and do not present our educational content as your own.</p>
+      <p><strong>No warranty.</strong> News can be delayed, incomplete or wrong. Verify anything important at the original source before acting on it. We are not liable for losses arising from use of this site.</p>
+    </section>`;
+  } else if (name === "disclaimer") {
+    view.innerHTML = `<section class="section about">
+      <h2 class="section-title">Risk &amp; Education Disclaimer</h2>
+      <p>${esc(RISK_DISCLAIMER)}</p>
+      <p>Forex, gold, crypto, stocks and derivatives are volatile and leveraged products can lose more than you expect, quickly. Past performance never guarantees future results. News summaries on this site may be delayed or incomplete and are not a recommendation to trade any instrument.</p>
+      <p>Always do your own research, consider independent professional advice for your situation, practise on a demo account first, and check that any broker or platform you use is authorised in your country.</p>
+    </section>`;
+  } else if (name === "contact") {
+    view.innerHTML = `<section class="section about">
+      <h2 class="section-title">Contact</h2>
+      <p>${SITE_NAME} is run independently by Ashiqur. For corrections, feed-removal requests from rights holders, or general feedback, reach out through the site's social channels — use the Share page to find us, or message via the social profiles linked there.</p>
+      <p>Please note: we cannot give personal financial advice, trading signals, or account help for any broker or exchange.</p>
     </section>`;
   } else if (name === "social") {
     const text = encodeURIComponent(`${SITE_NAME} — daily news, forex, finance and research.`);
@@ -302,7 +488,7 @@ function showView(name, articleId) {
       catch { toast(SITE_URL); }
     });
   }
-  $$("#view .card").forEach((c) => c.addEventListener("click", () => { pushHist({ level: "article", id: c.dataset.id }); showView("article", c.dataset.id); }));
+  $$("#view .card[data-id]").forEach((c) => c.addEventListener("click", () => { pushHist({ level: "article", id: c.dataset.id }); showView("article", c.dataset.id); }));
   window.scrollTo({ top: 0 });
 }
 
@@ -316,6 +502,7 @@ function initBlog() {
   $("#siteSearchBtn").addEventListener("click", runSearch);
   $("#siteSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
   $("#siteSearch").addEventListener("input", () => { searchQuery = $("#siteSearch").value; showView("home"); });
+  $$(".footer-links [data-page]").forEach((b) => b.addEventListener("click", () => { pushHist({ level: "view", name: b.dataset.page }); showView(b.dataset.page); }));
   showView("home");
   loadLiveNews();
 }

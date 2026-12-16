@@ -128,9 +128,15 @@ body {
 .main-nav {
   display: flex;
   gap: 6px;
-  justify-content: center;
+  justify-content: flex-start;
   margin-top: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  padding-bottom: 2px;
 }
+.main-nav::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) { .main-nav { justify-content: center; } }
 .nav-btn {
   border: 0;
   background: transparent;
@@ -672,3 +678,23 @@ body {
   .grid { grid-template-columns: repeat(3, 1fr); }
   .hero .card-img { height: 340px; }
 }
+
+/* Learn / courses / policy */
+.learn-intro { color: var(--dim); font-size: 15px; margin: 0 2px 12px; }
+.risk-note {
+  color: #f0c9c9; font-size: 13px; line-height: 1.5;
+  background: rgba(198, 40, 40, 0.10);
+  border: 1px solid rgba(198, 40, 40, 0.35);
+  border-radius: 14px; padding: 10px 14px; margin: 0 0 16px;
+}
+.level-tag { color: var(--dim); background: rgba(255,255,255,0.06); }
+.course-review { color: var(--dim); font-size: 14px; margin: 10px 0 4px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin: 12px 0; }
+.footer-links button {
+  background: none; border: 0; color: var(--dim); font-size: 13px;
+  cursor: pointer; padding: 4px 2px; text-decoration: underline;
+}
+.footer-links button:hover { color: var(--text); }
+/* Reserved ad slots: collapsed and invisible until an ad network is
+   connected (then give .ad-slot a min-height to avoid layout shift). */
+.ad-slot { height: 0; overflow: hidden; }

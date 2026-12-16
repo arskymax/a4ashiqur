@@ -17,6 +17,9 @@ A fast, mobile-first news site with:
 - Search across live stories, plus category filters (All, Forex, Gold, Stock Market, Finance, Crypto, World, Business)
 - Built-in stories as an automatic fallback if the news feeds are unreachable
 - Clean article pages that always open from the top, with smooth scrolling
+- Learn section: original tips & tricks lessons (basics, risk management, psychology, chart reading, gold, crypto, glossary) with a clear risk disclaimer — education only, no signals
+- Free Courses section: curated genuinely-free courses (BabyPips, IG Academy, Binance Academy, Zerodha Varsity and more) linking to the original providers, no affiliate links
+- Privacy Policy, Terms, Contact and Disclaimer pages, and reserved ad slots (collapsed until an ad network is connected)
 - Social share buttons for X, Facebook, WhatsApp, Telegram and Instagram
 - A dark, app-like layout on mobile and a clean layout on desktop
 - Brand assets in [`brand/`](brand/) — logo (SVG + PNG), wide logo and social image
