@@ -106,4 +106,11 @@ function mockRes() {
   if (res2.status !== 200 || !res2.body.includes("What is a pip in forex?")) fail("new lesson route meta not injected");
   ok("FAQ structured data + new long-tail lesson route meta");
 }
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/calendar" } }, res);
+  if (res.status !== 200 || !res.body.includes("Economic Calendar")) fail("calendar route meta not injected");
+  if (!res.body.includes('"@type":"FAQPage"')) fail("calendar FAQ structured data missing");
+  ok("calendar route server meta + FAQ");
+}
 console.log("[route] ALL CHECKS PASSED");

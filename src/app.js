@@ -248,6 +248,7 @@ function routeFromPath(pathname) {
   if (!seg.length) return { state: { level: "home", url: "/" }, view: "home" };
   const [a, b, c] = seg;
   if (a === "today" && !b) return { state: { level: "view", name: "today", url: "/today" }, view: "today" };
+  if (a === "calendar" && !b) return { state: { level: "view", name: "calendar", url: "/calendar" }, view: "calendar" };
   if (a === "news" && !b) return { state: { level: "view", name: "articles", url: "/news" }, view: "articles" };
   if (a === "news" && b && c) return { state: { level: "article", id: c, url: pathname }, view: "article", id: c };
   if (a === "news" && b && SLUG_CATEGORIES[b]) return { state: { level: "view", name: "section", id: SLUG_CATEGORIES[b], url: "/" + b }, view: "section", category: SLUG_CATEGORIES[b] };
@@ -639,6 +640,105 @@ const SECTION_META = {
   "Business": ["Business News Today — Companies & Economy | a4ashiqur", "Business news today: companies, startups, trade and the economy, updated through the day."],
 };
 
+
+/* ================= Economic calendar (official schedules) =================
+   Curated from official publisher schedules (Federal Reserve, BLS,
+   ECB, Bank of England, Bank of Japan, RBI) checked 2026-12-16.
+   Dates/times are facts from those schedules; wording is our own and
+   each event credits its source. Official schedules do not publish
+   consensus forecast/previous/actual, so none are shown or invented.
+   Forex Factory's calendar was NOT copied: its notices prohibit
+   republication/redistribution of calendar schedules without consent. */
+const CAL_SOURCES = {
+  fed: ["Federal Reserve", "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm"],
+  bls: ["U.S. Bureau of Labor Statistics", "https://www.bls.gov/schedule/2027/home.htm"],
+  boe: ["Bank of England", "https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates"],
+  ecb: ["European Central Bank", ""],
+  boj: ["Bank of Japan", ""],
+  rbi: ["Reserve Bank of India", ""],
+};
+const CALENDAR_EVENTS = [
+  // Remainder of December 2026
+  { title: "Bank of England rate decision (MPC)", currency: "GBP", impact: "High", at: "2026-12-17T12:00:00+00:00", source: "boe" },
+  { title: "ECB monetary policy decision", currency: "EUR", impact: "High", at: "2026-12-17T14:15:00+01:00", source: "ecb" },
+  { title: "Bank of Japan monetary policy decision", currency: "JPY", impact: "High", at: "2026-12-18T12:00:00+09:00", source: "boj", note: "No fixed announcement time" },
+  // US CPI + jobs (BLS 2027 schedule, 08:30 ET)
+  ...[["2027-01-13","-05:00"],["2027-02-11","-05:00"],["2027-03-10","-05:00"],["2027-04-13","-04:00"],["2027-05-12","-04:00"],["2027-06-10","-04:00"],["2027-07-14","-04:00"],["2027-08-11","-04:00"],["2027-09-14","-04:00"],["2027-10-14","-04:00"],["2027-11-10","-05:00"],["2027-12-10","-05:00"]]
+    .map(([d, o]) => ({ title: "US Consumer Price Index (CPI) inflation", currency: "USD", impact: "High", at: `${d}T08:30:00${o}`, source: "bls" })),
+  ...[["2027-01-08","-05:00"],["2027-02-05","-05:00"],["2027-03-05","-05:00"],["2027-04-02","-04:00"],["2027-05-07","-04:00"],["2027-06-04","-04:00"],["2027-07-02","-04:00"],["2027-08-06","-04:00"],["2027-09-03","-04:00"],["2027-10-08","-04:00"],["2027-11-05","-04:00"],["2027-12-03","-05:00"]]
+    .map(([d, o]) => ({ title: "US Employment Situation — non-farm payrolls (NFP) & unemployment", currency: "USD", impact: "High", at: `${d}T08:30:00${o}`, source: "bls" })),
+  // FOMC decisions 2027 (14:00 ET; Oct 26-27 is strategy-only, no decision)
+  ...[["2027-01-27","-05:00"],["2027-03-17","-04:00"],["2027-04-28","-04:00"],["2027-06-09","-04:00"],["2027-07-28","-04:00"],["2027-09-15","-04:00"],["2027-11-17","-05:00"]]
+    .map(([d, o]) => ({ title: "Federal Reserve FOMC rate decision", currency: "USD", impact: "High", at: `${d}T14:00:00${o}`, source: "fed" })),
+  // ECB decisions 2027 (14:15 Frankfurt)
+  ...[["2027-02-04","+01:00"],["2027-03-18","+01:00"],["2027-04-29","+02:00"],["2027-06-10","+02:00"],["2027-07-22","+02:00"],["2027-09-09","+02:00"],["2027-10-28","+02:00"],["2027-12-16","+01:00"]]
+    .map(([d, o]) => ({ title: "ECB monetary policy decision", currency: "EUR", impact: "High", at: `${d}T14:15:00${o}`, source: "ecb" })),
+  // Bank of England MPC 2027 (12:00 London)
+  ...[["2027-02-04","+00:00"],["2027-03-18","+00:00"],["2027-04-29","+01:00"],["2027-06-17","+01:00"],["2027-07-29","+01:00"],["2027-09-16","+01:00"],["2027-11-04","+00:00"],["2027-12-16","+00:00"]]
+    .map(([d, o]) => ({ title: "Bank of England rate decision (MPC)", currency: "GBP", impact: "High", at: `${d}T12:00:00${o}`, source: "boe" })),
+  { title: "Bank of Japan monetary policy decision", currency: "JPY", impact: "High", at: "2027-01-22T12:00:00+09:00", source: "boj", note: "No fixed announcement time" },
+  { title: "RBI Monetary Policy Committee decision (India)", currency: "INR", impact: "High", at: "2027-02-05T10:00:00+05:30", source: "rbi" },
+].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+const CALENDAR_FAQ = [
+  ["What economic events move forex and gold most?", "Central-bank rate decisions (Fed, ECB, Bank of England, RBI), US inflation (CPI) and US jobs data (non-farm payrolls). They change interest-rate expectations, which currencies and gold react to within minutes."],
+  ["What time are CPI and NFP released in India?", "Both are released at 8:30 a.m. US Eastern Time — that is 7:00 p.m. IST in US winter and 6:00 p.m. IST in US summer. This calendar always shows IST so you do not have to convert."],
+  ["Why are forecast and previous values not shown?", "Official schedules publish dates and times, not analyst consensus. Rather than copy a commercial calendar or invent numbers, we show the verified schedule and credit the source; check the publisher for the actual release."],
+  ["Should beginners trade during high-impact news?", "Usually no. Spreads widen and price can spike both ways in seconds. Many beginners do better watching the reaction on demo and trading later with a plan."],
+];
+function istDayKey(ms) {
+  return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+function calendarHtml(limitDays, fromDays = 0) {
+  const now = Date.now();
+  const horizon = now + limitDays * 86400000;
+  const upcoming = CALENDAR_EVENTS.filter((e) => Date.parse(e.at) >= now + fromDays * 86400000 - 6 * 3600000 && Date.parse(e.at) <= horizon);
+  if (!upcoming.length) return `<p class="empty">No high-impact events in this window. See the full calendar for what is coming next.</p>`;
+  const todayKey = istDayKey(now);
+  return `<ul class="cal-list">${upcoming.map((e) => {
+    const t = Date.parse(e.at);
+    const when = new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const isToday = istDayKey(t) === todayKey;
+    const [srcName, srcUrl] = CAL_SOURCES[e.source] || [e.source, ""];
+    return `<li class="cal-item">
+      <span class="impact impact-high">${esc(e.impact)}</span>
+      <span class="cal-currency">${esc(e.currency)}</span>
+      <div class="cal-body"><strong>${esc(e.title)}</strong>${isToday ? ` <span class="live-badge">TODAY</span>` : ""}
+      <p>${esc(when)} IST${e.note ? " · " + esc(e.note) : ""} · Source: ${srcUrl ? `<a href="${esc(srcUrl)}" target="_blank" rel="noopener noreferrer">${esc(srcName)}</a>` : esc(srcName)}</p></div>
+    </li>`;
+  }).join("")}</ul>`;
+}
+
+/* Trending / most-important detection from our own live feed:
+   stories repeated across different publishers, plus market-moving
+   keywords, rank first. No external trending data is copied. */
+const TREND_STOP = new Set("the a an and or of to in on for as at by with from after before over under amid says say said will would could may new latest today market markets".split(" "));
+const TREND_KEYS = /\b(fed|federal reserve|fomc|cpi|inflation|nfp|payrolls|rate decision|interest rate|gold|xauusd|bitcoin|crash|surge|plunge|record|ecb|bank of england|rbi)\b/i;
+function trendingArticles(items, count = 5) {
+  const toks = items.map((a) => new Set((a.title.toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter((w) => !TREND_STOP.has(w))));
+  const scored = items.map((a, i) => {
+    let cluster = 0;
+    items.forEach((b, j) => {
+      if (i === j || (a.source && a.source === b.source)) return;
+      let shared = 0;
+      toks[i].forEach((w) => { if (toks[j].has(w)) shared++; });
+      if (shared >= 2) cluster += shared;
+    });
+    const ageHrs = a.publishedAt ? Math.max(0, (Date.now() - Date.parse(a.publishedAt)) / 3600000) : 12;
+    const score = cluster * 3 + (TREND_KEYS.test(a.title) ? 4 : 0) + Math.max(0, 6 - ageHrs / 2);
+    return { a, score, cluster };
+  }).sort((x, y) => y.score - x.score);
+  const seen = new Set();
+  const out = [];
+  for (const { a, cluster } of scored) {
+    const key = [...toks[items.indexOf(a)]].slice(0, 3).join("-");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ ...a, trendingCluster: cluster });
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
 const routeLink = (path, label) => `<a href="${esc(path)}" data-route="${esc(path)}">${esc(label)}</a>`;
 function relatedLearn(currentId, preferredIds) {
   const preferred = (preferredIds || []).map((id) => LEARN_TOPICS.find((t) => t.id === id)).filter((t) => t && t.id !== currentId);
@@ -658,6 +758,7 @@ function showView(name, articleId) {
     if (activeCategory === "All") setMeta(HOME_META[0], HOME_META[1], "/");
     else { const m = SECTION_META[activeCategory]; setMeta(m[0], m[1], "/" + CATEGORY_SLUGS[activeCategory]); setStructuredData(faqLd(SECTION_INFO[activeCategory].faq)); }
   } else if (name === "articles") setMeta(`Latest News Today — Forex, Gold, Crypto & Finance | ${SITE_NAME}`, "Latest news today: forex, gold, crypto, stock market, business, finance and world headlines updated through the day.", "/news");
+  else if (name === "calendar") { setMeta(`Economic Calendar — CPI, NFP, Fed & Rate Decisions in IST | ${SITE_NAME}`, "Economic calendar in IST: today's high-impact events — US CPI, non-farm payrolls (NFP), Federal Reserve, ECB, Bank of England and RBI rate decisions from official schedules.", "/calendar"); setStructuredData(faqLd(CALENDAR_FAQ)); }
   else if (name === "today") setMeta(`Today's Market Brief — Forex, Gold, Crypto & Stock Headlines | ${SITE_NAME}`, "Today's market brief: the day's top forex, gold, crypto, stock market and business headlines in one shareable summary, with sources credited.", "/today");
   else if (name === "learn") { setMeta(`Learn Forex & Trading Free — Beginner Lessons | ${SITE_NAME}`, "Learn forex and trading free: beginner lessons on pips, lots, gold (XAUUSD), candlestick charts, risk management and the economic calendar. Education only.", "/learn"); setStructuredData(faqLd(LEARN_FAQ)); }
   else if (name === "courses") { setMeta(`Free Trading Courses — Forex, Crypto & Stocks | ${SITE_NAME}`, "Hand-picked genuinely free trading courses for forex, crypto and Indian stock market beginners, with honest reviews and links to the original providers.", "/courses"); setStructuredData(faqLd(COURSES_FAQ)); }
@@ -677,6 +778,10 @@ function showView(name, articleId) {
         <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""} · ${routeLink("/today", "Today's Market Brief")}</p>
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
         <section class="hero"><p class="hero-kicker">Top story</p>${articleCard(first)}</section>
+        <section class="section trending"><div class="section-head"><h2 class="section-title">Trending now</h2>
+        <button type="button" class="section-more" data-goto="/calendar">Economic calendar &rarr;</button></div>
+        <div class="stream">${trendingArticles(list, 5).map(streamRow).join("")}</div>
+        <p class="learn-intro">Most important right now, from headlines repeated across publishers. Check ${routeLink("/calendar", "today's high-impact economic events")} before you trade.</p></section>
         <section class="section site-intro"><h2 class="section-title">Forex news today, gold and crypto headlines — plus free trading education</h2>
         <p class="learn-intro">a4ashiqur brings forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines from trusted publishers, with the source credited on every story. Start each day with ${routeLink("/today", "Today's Market Brief")}, bookmark it, and come back for fresh headlines. New to trading? Start with our ${routeLink("/learn", "free beginner lessons")} and ${routeLink("/courses", "hand-picked free courses")} — education only, no signals, no hype.</p></section>
         ${adSlot("home-below-hero")}
@@ -785,6 +890,11 @@ function showView(name, articleId) {
       <p class="learn-intro">The day's top forex, gold (XAUUSD), crypto, stock market, business and finance headlines in one page — a summary of today's headlines from the publishers credited below, refreshed through the day. Bookmark this page and start here every morning.</p>
       ${newsState === "loading" ? `<p class="news-status" role="status">Loading today's headlines…</p>` : ""}
       ${shareBar("Today's Market Brief — forex, gold, crypto & stock headlines", "/today")}
+      <section class="brief-group"><div class="section-head"><h3 class="section-title">Trending / most important</h3></div>
+      <div class="stream">${trendingArticles(all, 5).map(streamRow).join("")}</div></section>
+      <section class="brief-group"><div class="section-head"><h3 class="section-title">High-impact events — next 7 days (IST)</h3>
+      <button type="button" class="section-more" data-goto="/calendar">Full calendar &rarr;</button></div>
+      ${calendarHtml(7)}</section>
       ${groups || `<p class="empty">Headlines are loading — please check back in a moment.</p>`}
       <p class="risk-note">Headlines and summaries belong to their publishers; follow each story for the full report. Education only — not financial advice, and no price predictions are made here.</p>
       ${shareBar("Today's Market Brief — forex, gold, crypto & stock headlines", "/today")}
@@ -796,6 +906,21 @@ function showView(name, articleId) {
       renderChips();
       navigate({ level: "view", name: "section", id: activeCategory }, "/" + CATEGORY_SLUGS[activeCategory]);
     }));
+    bindShare(view);
+  } else if (name === "calendar") {
+    view.innerHTML = `<section class="section">
+      <div class="section-head"><h2 class="section-title">Economic Calendar — High-Impact Events in IST</h2></div>
+      <p class="learn-intro">Today's and upcoming high-impact economic events that move forex and gold: US CPI inflation, non-farm payrolls (NFP), Federal Reserve, ECB, Bank of England, Bank of Japan and RBI rate decisions. Times are shown in IST (India), from official publisher schedules checked on 16 December 2026. Dates can change — the credited source is the final word.</p>
+      ${shareBar("Economic Calendar — CPI, NFP, Fed & rate decisions in IST", "/calendar")}
+      <h3 class="section-title">Next 14 days</h3>
+      ${calendarHtml(14)}
+      <h3 class="section-title">Coming up after that</h3>
+      ${calendarHtml(120, 14)}
+      <p class="risk-note">Official schedules do not publish analyst forecast/previous/actual values, so none are shown here rather than copying a commercial calendar. Education only — not financial advice. Beginners should avoid trading the exact moment of high-impact releases.</p>
+      ${faqHtml(CALENDAR_FAQ)}
+      ${relatedLearn(null, ["l11", "l10", "l16", "l13"])}
+      ${relatedSections()}
+    </section>`;
     bindShare(view);
   } else if (name === "learn") {
     view.innerHTML = `<section class="section">
@@ -955,6 +1080,10 @@ function showView(name, articleId) {
     const a = findArticle(c.dataset.id);
     if (a) navigate({ level: "article", id: articleSlug(a) }, articlePath(a));
   }));
+  $$("#view [data-goto]").forEach((b) => b.addEventListener("click", () => {
+    const route = routeFromPath(b.dataset.goto);
+    navigate(route.state, b.dataset.goto);
+  }));
   $$("#view a[data-route]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
     const route = routeFromPath(a.dataset.route);
@@ -996,7 +1125,7 @@ function initInstallHint() {
 
 function initBlog() {
   renderChips();
-  const NAV_URLS = { home: "/", today: "/today", articles: "/news", learn: "/learn", courses: "/courses", about: "/about", social: "/social" };
+  const NAV_URLS = { home: "/", today: "/today", calendar: "/calendar", articles: "/news", learn: "/learn", courses: "/courses", about: "/about", social: "/social" };
   $$(".nav-btn").forEach((b) => b.addEventListener("click", () => {
     const name = b.dataset.nav;
     if (name === "home") { activeCategory = "All"; searchQuery = ""; $("#siteSearch").value = ""; renderChips(); navigate({ level: "home" }, "/"); }

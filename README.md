@@ -13,7 +13,10 @@ lessons** and **hand-picked free trading courses** with honest reviews.
 
 - [Today's Market Brief](https://a4ashiqur.vercel.app/today) — the day's top
   forex, gold, crypto, stock and business headlines on one shareable page
+- [Economic calendar](https://a4ashiqur.vercel.app/calendar) — high-impact
+  CPI, NFP and central-bank rate decisions in IST, from official schedules
 - [Latest news today](https://a4ashiqur.vercel.app/news) — everything, newest first
+- Trending now — most-important headlines repeated across publishers, surfaced first
 - [Forex news](https://a4ashiqur.vercel.app/forex) — currency pairs, central banks, dollar moves
 - [Gold news](https://a4ashiqur.vercel.app/gold) — XAUUSD, rates and safe-haven demand
 - [Crypto news](https://a4ashiqur.vercel.app/crypto) — Bitcoin, Ethereum, regulation
@@ -59,7 +62,7 @@ first and never trade money you cannot afford to lose. See the
 - Server-injected SEO/social meta per route (`api/page.js`): title,
   description, canonical, Open Graph/Twitter cards and structured data
   for sections, lessons and courses; real 404s for unknown routes
-- `sitemap.xml` (45 URLs: daily brief, sections, lessons, courses,
+- `sitemap.xml` (46 URLs: daily brief, sections, lessons, courses,
   policy pages), keyword-intent section intros + FAQ blocks with
   `FAQPage` structured data, PWA manifest + bookmark/install hint,
   `robots.txt`, JSON-LD `WebSite`/`Person`/`Organization`/`Article`/

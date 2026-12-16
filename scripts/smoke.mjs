@@ -150,6 +150,7 @@ if (R("/learn/the-1-rule").view !== "learn-article") fail("route /learn/<slug> w
 if (R("/courses/school-of-pipsology-babypips").view !== "course-article") fail("route /courses/<slug> wrong");
 if (R("/privacy").view !== "privacy") fail("route /privacy wrong");
 if (R("/today").view !== "today") fail("route /today wrong");
+if (R("/calendar").view !== "calendar") fail("route /calendar wrong");
 if (R("/nope").view !== "notfound") fail("unknown route not handled");
 ok("routes parse: sections, news, learn, courses, policy, unknown");
 doc.querySelector('[data-nav="home"]').click();
@@ -208,7 +209,16 @@ for (const f of ["manifest.webmanifest", "feed.xml"]) {
 }
 if (!html.includes('rel="manifest"')) fail("manifest link missing from shell");
 if (!html.includes('application/rss+xml')) fail("RSS alternate link missing from shell");
-ok("keyword SEO: section FAQ, daily brief, 18+ lessons, manifest + RSS feed");
+doc.querySelector('[data-nav="calendar"]').click();
+await new Promise((r) => setTimeout(r, 50));
+if (!doc.querySelector("#view").textContent.includes("Economic Calendar")) fail("calendar did not render");
+if (!doc.querySelector("#view .cal-item")) fail("calendar events missing");
+if (!doc.querySelector("#view").textContent.includes("IST")) fail("calendar IST times missing");
+if (window.location.pathname !== "/calendar") fail(`calendar URL wrong: ${window.location.pathname}`);
+doc.querySelector('[data-nav="home"]').click();
+await new Promise((r) => setTimeout(r, 50));
+if (!doc.querySelector("#view .trending")) fail("trending block missing on home");
+ok("keyword SEO: section FAQ, daily brief, 18+ lessons, manifest + RSS feed, calendar + trending");
 ok("learn topics, free courses, policy pages and collapsed ad slots render");
 doc.querySelector('[data-nav="home"]').click();
 await new Promise((r) => setTimeout(r, 50));

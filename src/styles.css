@@ -769,3 +769,15 @@ body {
 .install-hint p { margin: 0 0 10px; color: var(--dim); font-size: 14px; line-height: 1.45; }
 .install-hint p strong { color: var(--text); }
 .install-hint-actions { display: flex; gap: 10px; }
+
+/* Economic calendar + trending */
+.cal-list { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+.cal-item { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
+.impact { flex: 0 0 auto; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+.impact-high { color: #fff; background: #c62828; }
+.cal-currency { flex: 0 0 auto; font-weight: 800; color: var(--accent); min-width: 38px; }
+.cal-body { min-width: 0; }
+.cal-body strong { color: var(--text); line-height: 1.35; }
+.cal-body p { color: var(--dim); margin: 4px 0 0; font-size: 13px; line-height: 1.45; }
+.cal-body a { color: #8ec5ff; }
+.trending .stream-row:first-child { border-color: rgba(198,40,40,0.45); }

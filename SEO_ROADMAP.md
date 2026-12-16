@@ -47,10 +47,13 @@ of content, freshness and backlinks.
   beginners, candlestick charts, India stock basics). Head terms are
   highly competitive — realistic early wins are the exact brand name
   plus these long-tail queries and freshness.
-- **Daily-return hooks**: `/today` Today's Market Brief (shareable,
+- **Daily-return hooks**: `/calendar` economic calendar in IST from
+  official schedules (Fed/BLS/ECB/BoE/RBI; no copied commercial
+  calendar, no invented forecast/actual), trending-now block,
+  `/today` Today's Market Brief (shareable,
   date-stamped headline summary with sources), PWA manifest +
   dismissible bookmark/install hint, RSS feed of lessons.
-- **Sitemap** with 45 URLs (daily brief, sections, 19 original lessons, 8 course
+- **Sitemap** with 46 URLs (daily brief, sections, 19 original lessons, 8 course
   pages, policy pages). Ephemeral news URLs are discovered via
   internal links; a Google News sitemap only makes sense with a
   Google News publication, so none is faked.

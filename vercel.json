@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/calendar",
+      "destination": "/api/page?route=/calendar"
+    },
+    {
       "source": "/today",
       "destination": "/api/page?route=/today"
     },

@@ -17,6 +17,7 @@ const DEFAULT_DESC = "Forex news today, gold (XAUUSD), crypto, stock market, bus
 // Static route metadata. Lesson/course titles mirror src/app.js.
 export const PAGE_META = {
   "/today": ["Today's Market Brief — Forex, Gold, Crypto & Stock Headlines | a4ashiqur", "Today's market brief: the day's top forex, gold, crypto, stock market and business headlines in one shareable summary, with sources credited."],
+  "/calendar": ["Economic Calendar — CPI, NFP, Fed & Rate Decisions in IST | a4ashiqur", "Economic calendar in IST: today's high-impact events — US CPI, non-farm payrolls (NFP), Federal Reserve, ECB, Bank of England and RBI rate decisions from official schedules."],
   "/news": ["Latest News Today — Forex, Gold, Crypto & Finance | a4ashiqur", "Latest news today: forex, gold, crypto, stock market, business, finance and world headlines updated through the day with sources credited."],
   "/forex": ["Forex News Today — Currency Market Headlines | a4ashiqur", "Forex news today: major currency pairs, central banks, dollar moves and market-moving data, updated through the day."],
   "/gold": ["Gold News Today — XAUUSD Headlines | a4ashiqur", "Gold news today (XAUUSD): dollar, interest rates, safe-haven demand and price-moving headlines, updated through the day."],
@@ -72,6 +73,8 @@ const FAQ_LD = {
   "/finance": [["Why does finance news move forex and gold?", "Interest rates and inflation decide what holding a currency pays; when rate expectations change, the dollar, gold and stocks reprice quickly."]],
   "/business": [["What business news affects markets most?", "Big-company earnings, mergers, energy prices, trade policy and anything changing growth or inflation expectations."]],
   "/world": [["Why does world news move markets?", "Wars, elections, sanctions and trade disputes change expectations for growth, energy and safe-haven assets such as gold and the dollar."]],
+  "/calendar": [["What economic events move forex and gold most?", "Central-bank rate decisions (Fed, ECB, Bank of England, RBI), US inflation (CPI) and US jobs data (non-farm payrolls)."],
+                ["What time are CPI and NFP released in India?", "8:30 a.m. US Eastern Time — 7:00 p.m. IST in US winter and 6:00 p.m. IST in US summer. This calendar shows IST."]],
   "/learn": [["How can I learn forex trading free as a beginner?", "Follow a structured free path: pairs, pips and lots, chart reading, risk management and the economic calendar, practising on demo. Our lessons and BabyPips cover that path free."],
              ["Do these lessons give trading signals?", "No. Education only — no buy/sell signals and no profit promises. Trading is risky and most retail traders lose money."]],
   "/courses": [["Are these trading courses really free?", "Yes — the core tracks listed are genuinely free on the providers' own websites, with honest notes where premium extras exist. No affiliate links."],
