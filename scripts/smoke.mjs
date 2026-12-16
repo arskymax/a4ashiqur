@@ -74,7 +74,9 @@ if (q("#keyModalTitle").textContent.trim() !== "Enter Divine key") fail("key pan
 if (!q(".key-panel .key-sub") || q(".key-panel .key-sub").textContent.trim() !== "Access the vault") fail("key panel subline is not 'Access the vault'");
 if (keyField.getAttribute("placeholder")) fail("key field still has a placeholder");
 if (q("#keySubmit").textContent.trim() !== "Access" || q("#keyCancel").textContent.trim() !== "Cancel") fail("key panel buttons are not Access/Cancel");
-ok("key panel card wording: one-line heading, 'Access the vault', empty input, Access/Cancel");
+if (q(".key-panel .key-card-brand") || q("#keyModal .key-panel img")) fail("brand name/logo still on the key card");
+if (q("#keyModal .key-panel").textContent.includes("A4ASHIQUR")) fail("brand name text still on the key card");
+ok("key panel card wording: one-line heading, 'Access the vault', empty input, Access/Cancel, no brand mark");
 if (!doc.querySelectorAll("#categoryChips .chip").length) fail("category chips did not render");
 if (!doc.querySelectorAll("#view .card").length) fail("no article cards rendered");
 ok(`blog renders (${doc.querySelectorAll("#view .card").length} article cards, ${doc.querySelectorAll("#categoryChips .chip").length} category chips)`);
@@ -121,10 +123,15 @@ if (folders.length !== 6) fail(`expected 5 work folders + Trash (6 total), found
 if (![...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Trash")) fail("Trash folder card missing");
 if ([...folders].some((f) => f.querySelector(".folder-card-name").textContent === "Links")) fail("Links folder still present");
 ok(`vault opens with 5 work folders + Trash (6 total), no Links folder (${[...folders].map((f) => f.querySelector(".folder-card-name").textContent).join(", ")})`);
-const ticks = doc.querySelectorAll("#randomTicker .tick");
-if (ticks.length !== 3 || ![...ticks].every((t) => /[▲▼]/.test(t.textContent) && /%/.test(t.textContent))) fail("stock-style ticker did not render 3 arrow/percent values");
-if (q("#randomTicker").getAttribute("aria-hidden") !== "true") fail("ticker is not aria-hidden decorative");
-ok("decorative stock-style ticker renders green/red arrow + percent values");
+if (q("#randomTicker")) fail("random ticker still present (must be removed)");
+if (![...folders].every((f) => f.querySelector(".album-preview"))) fail("album folder card missing content preview");
+if (![...folders].every((f) => /^\d+$/.test(f.querySelector(".folder-count").textContent.trim()))) fail("album folder count is not a plain number under the name");
+ok("ticker removed; 6 album cards render preview + centred name + grey count");
+const css = readFileSync(join(dist, "styles.css"), "utf8");
+if (!css.includes("backdrop-filter")) fail("liquid-glass backdrop blur missing from styles");
+if (/random-ticker|tick-up|tick-down/.test(css)) fail("ticker styles still present");
+if (!/#keyModal \.key-panel h2 \{[^}]*text-align: center/.test(css)) fail("key card heading is not centred");
+ok("liquid-glass styles present, ticker styles gone, key card heading centred");
 
 // The vault must report its storage mode honestly.
 const modeText = (q("#vaultMode") && q("#vaultMode").textContent) || "";

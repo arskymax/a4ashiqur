@@ -725,7 +725,6 @@ function clearBlobUrls() {
   blobUrlCache.clear();
 }
 function closeVault() {
-  stopTicker();
   // Forget everything in memory — the key, the vault, decrypted files.
   vault = null; encKey = null; cloudSaltB64 = null; localSaltB64 = null; cloudOffline = false; cloudPending = false;
   clearBlobUrls();
@@ -775,7 +774,7 @@ async function hydrateThumbs(root) {
     try {
       const url = await blobUrlFor(item);
       const img = document.createElement("img");
-      img.className = "thumb"; img.alt = ""; img.src = url;
+      img.className = span.dataset.thumbClass || "thumb"; img.alt = ""; img.src = url;
       span.replaceWith(img);
     } catch { /* leave the icon if a thumbnail cannot be decrypted */ }
   }
@@ -804,65 +803,65 @@ function folderIcon(name) {
   return `<svg class="folder-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 }
 
-// Decorative stock-style ticker on vault home. Random numbers only —
-// not real market data and never labelled as live prices.
-let tickerTimer = null, tickerFadeTimer = null;
-const tickerValues = [24381.55, 1874.20, 512.75];
-function renderTicker(el) {
-  el.innerHTML = tickerValues.map((v, i) => {
-    const delta = (Math.random() - 0.48) * (i === 0 ? 90 : i === 1 ? 14 : 6);
-    tickerValues[i] = Math.max(10, v + delta);
-    const pct = (delta / v) * 100;
-    const up = delta >= 0;
-    const price = tickerValues[i].toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    return `<span class="tick ${up ? "tick-up" : "tick-down"}">${price} <span class="tick-arrow">${up ? "▲" : "▼"}</span> ${up ? "+" : ""}${pct.toFixed(2)}%</span>`;
-  }).join("");
+
+// Album-style folder preview (Nothing Gallery inspiration, original code):
+// latest photo if the folder has one, else a monochrome note preview,
+// else a large monochrome icon. Black & white surfaces throughout.
+function albumPreview(items, iconName) {
+  const sorted = [...items].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const photo = sorted.find((i) => i.type === "photo" || (i.mime && i.mime.startsWith("image/")));
+  if (photo) {
+    if (photo.dataUrl) return `<div class="album-preview"><img class="album-preview-img" src="${esc(photo.dataUrl)}" alt=""></div>`;
+    // Cloud photo: decrypted lazily by hydrateThumbs() after render.
+    return `<div class="album-preview"><span class="album-preview-icon" data-thumb="${esc(photo.id)}" data-thumb-class="album-preview-img">${folderIcon(iconName)}</span></div>`;
+  }
+  const note = sorted.find((i) => i.type === "note");
+  if (note) {
+    const title = esc(note.title || "Note");
+    const body = esc((note.body || "").replace(/\s+/g, " ").slice(0, 140));
+    return `<div class="album-preview album-note-preview"><span class="album-note-title">${title}</span>${body ? `<span class="album-note-body">${body}</span>` : ""}</div>`;
+  }
+  return `<div class="album-preview"><span class="album-preview-icon">${folderIcon(iconName)}</span></div>`;
 }
-function startTicker() {
-  const el = $("#randomTicker");
-  if (!el || tickerTimer) return;
-  renderTicker(el);
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  tickerTimer = setInterval(() => {
-    el.classList.add("tick-fade");
-    tickerFadeTimer = setTimeout(() => { renderTicker(el); el.classList.remove("tick-fade"); }, 350);
-  }, 1800);
+function folderAlbumItems(fid) {
+  const ids = descendantFolderIds(fid);
+  return vault.items.filter((i) => ids.includes(i.folderId) && !i.deletedAt);
 }
-function stopTicker() {
-  if (tickerTimer) { clearInterval(tickerTimer); tickerTimer = null; }
-  if (tickerFadeTimer) { clearTimeout(tickerFadeTimer); tickerFadeTimer = null; }
-}
+
 function renderVault() {
   setVaultMode();
   // Filter chips
   const home = $("#vaultHome"), folderView = $("#folderView");
   const searching = vaultQuery.trim() !== "";
   if (currentFolderId && !searching) {
-    stopTicker();
-    home.classList.add("hidden"); folderView.classList.remove("hidden");
+      home.classList.add("hidden"); folderView.classList.remove("hidden");
     renderFolderView();
     return;
   }
   home.classList.remove("hidden"); folderView.classList.add("hidden");
-  startTicker();
   // Folders grid
   const tops = topFolders();
   $("#folderGrid").innerHTML = tops.map((f, idx) => {
     const n = recursiveItemCount(f.id);
     return `<div class="folder-card" data-id="${f.id}">
-      <span class="folder-icon">${folderIcon(f.name)}</span>
-      <span class="folder-card-name">${esc(f.name)}</span>
-      <span class="folder-count">${n} item${n === 1 ? "" : "s"}</span>
+      ${albumPreview(folderAlbumItems(f.id), f.name)}
+      <div class="folder-card-body">
+        <span class="folder-card-name">${esc(f.name)}</span>
+        <span class="folder-count">${n}</span>
+      </div>
       <span class="folder-move">
         <button type="button" data-move="-1" data-id="${f.id}" ${idx === 0 ? "disabled" : ""} title="Move up">↑</button>
         <button type="button" data-move="1" data-id="${f.id}" ${idx === tops.length - 1 ? "disabled" : ""} title="Move down">↓</button>
       </span>
     </div>`;
   }).join("") + `<div class="folder-card trash-card" data-id="${TRASH_ID}">
-      <span class="folder-icon">${folderIcon("Trash")}</span>
-      <span class="folder-card-name">Trash</span>
-      <span class="folder-count">${trashItems().length} item${trashItems().length === 1 ? "" : "s"} · 30-day auto-delete</span>
+      ${albumPreview(trashItems(), "Trash")}
+      <div class="folder-card-body">
+        <span class="folder-card-name">Trash</span>
+        <span class="folder-count">${trashItems().length}</span>
+      </div>
     </div>`;
+  hydrateThumbs($("#folderGrid"));
   $$("#folderGrid .folder-card").forEach((c) => c.addEventListener("click", (e) => {
     if (e.target.closest("[data-move]")) return;
     currentFolderId = c.dataset.id;
@@ -934,11 +933,13 @@ function renderFolderView() {
     : sortItems(folderItems(f.id).filter(matchesVaultQuery));
   const box = $("#folderItems");
   const subs = isTrash ? [] : subfolders(f.id);
-  const subHtml = subs.map((s) => `<div class="item-row subfolder-row" data-folder="${s.id}">
-      <span class="thumb thumb-icon">${folderIcon("_sub")}</span>
-      <div class="item-row-text"><span class="item-row-title">${esc(s.name)}</span>
-      <span class="item-row-sub">${recursiveItemCount(s.id)} item${recursiveItemCount(s.id) === 1 ? "" : "s"}${subfolders(s.id).length ? ` · ${subfolders(s.id).length} folder${subfolders(s.id).length === 1 ? "" : "s"}` : ""}</span></div>
-      <span class="item-row-type">folder</span></div>`).join("");
+  const subHtml = subs.length ? `<div class="subfolder-grid">${subs.map((s) => `<div class="folder-card subfolder-row" data-folder="${s.id}">
+      ${albumPreview(folderAlbumItems(s.id), "_sub")}
+      <div class="folder-card-body">
+        <span class="folder-card-name">${esc(s.name)}</span>
+        <span class="folder-count">${recursiveItemCount(s.id)}</span>
+      </div>
+    </div>`).join("")}</div>` : "";
   box.innerHTML = (subHtml + (list.length ? list.map(itemRow).join("") : ""))
     || `<p class="empty">${isTrash ? "Trash is empty. Deleted items stay here for 30 days." : "This folder is empty. Add a note, file or folder."}</p>`;
   $$(".subfolder-row", box).forEach((r) => r.addEventListener("click", () => {

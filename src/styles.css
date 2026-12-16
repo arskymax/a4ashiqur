@@ -6,10 +6,15 @@
      No light mode, no system-theme switching (color-scheme: dark).
    - Header/footer A4ASHIQUR panel: #101317, border rgba(39,45,53,0.35),
      soft shadow — only faintly visible against the page, soft-blended.
-   - Private vault: its OWN blue-blue scope (dark blue-black + blue
-     accents), deliberately NOT matched to the public site colours.
-     vault key panel: overlay rgba(10,42,68,0.95), panel #3d85c6,
-     submit button #1b4f82, white text. */
+   - Liquid glass (2026-12-16): public header/search/nav/cards/footer
+     are translucent dark glass — backdrop blur on the sticky header,
+     translucent surfaces + light borders + inset highlights elsewhere
+     (blur kept off repeated cards for performance). Original dark
+     colour family, no glow/particles.
+   - Private vault: black & white album look (Nothing Gallery Albums
+     inspiration, original code) — black background, 2-column album
+     cards with content preview, centred white name, grey count.
+     The key panel keeps its blue ATM-card design. */
 * { box-sizing: border-box; }
 :root {
   --bg: #0b0d10;
@@ -20,9 +25,9 @@
   --accent: #7f95ab;
   --masthead-bg: #101317;
   --on-accent: #0b0d10;
-  /* Vault blue-blue scope */
-  --vault-bg: #0a1a2f;
-  --vault-bg-deep: #071223;
+  /* Vault black & white scope */
+  --vault-bg: #0a0a0a;
+  --vault-bg-deep: #000000;
   --vault-accent: #3d85c6;
   --vault-accent-deep: #1b4f82;
   --key-blue: #3d85c6;
@@ -45,8 +50,11 @@ body {
 
 /* Header */
 .site-header {
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
+  background: rgba(11, 13, 16, 0.68);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   padding: 14px 16px 12px;
   position: sticky;
   top: 0;
@@ -54,10 +62,10 @@ body {
 }
 /* Soft-blended panel behind the A4ASHIQUR wordmark (header + footer). */
 .masthead {
-  background: var(--masthead-bg);
-  border: 1px solid rgba(39, 45, 53, 0.35);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 24px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   padding: 10px 16px;
   margin-bottom: 12px;
 }
@@ -82,10 +90,10 @@ body {
   gap: 8px;
   align-items: center;
   margin-top: 10px;
-  border: 2px solid rgba(127, 149, 171, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 16px;
   padding: 4px 6px 4px 10px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .search-row:focus-within { border-color: var(--accent); }
@@ -133,7 +141,12 @@ body {
   color: var(--text);
 }
 .nav-btn:hover { color: var(--accent); }
-.nav-btn.active { color: var(--accent); }
+.nav-btn.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
 .chips {
   display: flex;
   gap: 6px;
@@ -144,8 +157,9 @@ body {
 }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   border-radius: 999px;
   padding: 5px 12px;
   font-size: 13px;
@@ -162,8 +176,8 @@ body {
 .grid { display: grid; gap: 16px; }
 @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
 .card {
-  background: linear-gradient(160deg, #14171c, transparent 140%);
-  border: 1px solid var(--border);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 55%, rgba(20, 23, 28, 0.55));
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 22px;
   overflow: hidden;
   cursor: pointer;
@@ -188,8 +202,8 @@ body {
 .card-excerpt { margin: 0; color: var(--dim); font-size: 15px; }
 .card-meta { margin: 10px 0 0; font-size: 12px; color: var(--dim); }
 .article-full {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 22px;
   padding: 18px;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -204,8 +218,8 @@ body {
   color: var(--dim);
   font-size: 13px;
   padding: 24px 16px 32px;
-  border-top: 1px solid var(--border);
-  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
 }
 .footer-logo {
   display: inline-block;
@@ -229,9 +243,10 @@ body {
   gap: 6px;
   min-width: 76px;
   padding: 12px 8px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   color: var(--text);
   font-size: 13px;
   cursor: pointer;
@@ -269,9 +284,10 @@ body {
   font-size: 14px; cursor: pointer;
 }
 .btn-small {
-  background: rgba(255, 255, 255, 0.16); color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 8px; padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.09); color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  border-radius: 10px; padding: 6px 10px;
   font-size: 13px; cursor: pointer;
 }
 .icon-btn {
@@ -304,20 +320,50 @@ body {
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   margin-top: 10vh;
 }
-.key-card-top {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 10px;
+/* Premium metallic card finish (platinum/silver, fine detailing,
+   embossed feel) — original design, no card-brand name or logo. */
+#keyModal .key-panel {
+  position: relative;
+  color: #191b1e;
+  background:
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.10) 0 1px, transparent 1px 5px),
+    radial-gradient(460px 220px at 85% -20%, rgba(255,255,255,0.85), transparent 60%),
+    linear-gradient(135deg, #e9ebee 0%, #c9ccd2 34%, #f2f3f5 52%, #b9bdc6 78%, #dfe2e7 100%);
+  border: 1px solid rgba(90, 95, 105, 0.45);
+  box-shadow: 0 22px 52px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(70,75,85,0.35);
 }
-.key-card-brand {
-  display: inline-flex; align-items: center; gap: 7px;
-  font-size: 13px; font-weight: 800; letter-spacing: 0.14em; white-space: nowrap;
-}
-.key-card-brand img { width: 26px; height: 26px; border-radius: 6px; }
 .key-chip {
-  width: 38px; height: 28px; border-radius: 6px; flex: 0 0 auto;
+  position: absolute; top: 16px; left: 20px;
+  width: 40px; height: 30px; border-radius: 6px;
   background: linear-gradient(135deg, #e8d9a0 0%, #cbb26a 55%, #a98f4c 100%);
-  border: 1px solid rgba(90, 70, 20, 0.45);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(90, 70, 20, 0.5);
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,0.20), inset 0 0 0 6px rgba(90,70,20,0.18);
+}
+#keyModal .key-panel h2 {
+  text-align: center;
+  color: #14161a;
+  text-shadow: 0 1px 0 rgba(255,255,255,0.75);
+}
+#keyModal .key-sub {
+  text-align: center; font-size: 12px; letter-spacing: 0.08em;
+  text-transform: uppercase; color: rgba(25,27,30,0.62);
+}
+#keyModal .key-panel input {
+  background: rgba(255,255,255,0.55);
+  border: 1px solid rgba(70,75,85,0.40);
+  color: #14161a;
+  box-shadow: inset 0 1px 3px rgba(70,75,85,0.25), 0 1px 0 rgba(255,255,255,0.7);
+  text-align: center; letter-spacing: 0.3em;
+}
+#keyModal .key-attempts { color: rgba(25,27,30,0.65); text-align: center; }
+#keyModal .key-error { background: rgba(160,30,30,0.88); text-align: center; }
+#keyModal .key-actions .btn-primary {
+  background: linear-gradient(180deg, #2c2f34, #14161a); color: #f2f3f5;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+#keyModal .key-actions .btn-ghost-light {
+  color: #23262b; border-color: rgba(35,38,43,0.55);
+  background: rgba(255,255,255,0.35);
 }
 .key-panel h2 {
   margin: 0; white-space: nowrap;
@@ -351,11 +397,14 @@ body {
 .field { display: block; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
 .field input, .field textarea { margin-top: 5px; font-weight: 400; }
 
-/* Vault — blue-blue scope (dark blue-black + blue accents) */
+/* Vault — black & white album scope, monochrome glass surfaces */
 .vault {
   min-height: 100vh;
   min-height: 100svh;
-  background: linear-gradient(180deg, var(--vault-bg) 0%, var(--vault-bg-deep) 100%);
+  background:
+    radial-gradient(560px 300px at 15% 0, rgba(255, 255, 255, 0.07), transparent 70%),
+    radial-gradient(500px 300px at 85% 10%, rgba(255, 255, 255, 0.05), transparent 70%),
+    linear-gradient(180deg, var(--vault-bg) 0%, var(--vault-bg-deep) 100%);
   color: #fff;
 }
 .vault-header {
@@ -369,25 +418,28 @@ body {
 @media (max-width: 380px) { .vault-title { font-size: 26px; letter-spacing: 0.06em; } .vault-brand-mark { width: 38px; height: 38px; } }
 .vault-sub { margin: 3px 0 0; color: rgba(255, 255, 255, 0.8); font-size: 11px; }
 .vault-mode { margin: 2px 0 0; font-size: 11px; font-weight: 700; }
-.vault-mode.mode-cloud { color: #bff5d2; }
-.vault-mode.mode-local { color: #ffd9a0; }
-.vault-mode.mode-offline { color: #ffc9c9; }
+.vault-mode.mode-cloud { color: #ffffff; }
+.vault-mode.mode-local { color: #d4d4d4; }
+.vault-mode.mode-offline { color: #a3a3a3; }
 .vault-offline {
   max-width: 720px; margin: 0 auto 8px; padding: 8px 12px;
   background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 8px; color: #fff; font-size: 13px;
 }
-.vault-body { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; }
+.vault-body { max-width: 720px; margin: 0 auto; padding: 0 14px 14px; }
 .vault-body input[type="search"] {
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 11px 14px;
   font-size: 15px;
-  background: rgba(255, 255, 255, 0.95);
-  color: #0b0d10;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #ffffff;
   outline: none;
 }
+.vault-body input[type="search"]::placeholder { color: rgba(255, 255, 255, 0.45); }
+.vault-body input[type="search"]:focus { border-color: rgba(255, 255, 255, 0.45); }
 .vault-filters {
   display: flex; gap: 6px; align-items: center;
   margin-top: 10px;
@@ -412,55 +464,88 @@ body {
 }
 .sort-select option { color: #0b0d10; }
 #vaultHome { display: flex; flex-direction: column; }
-.random-ticker {
-  margin-top: 12px;
-  display: flex; justify-content: space-between; gap: 8px; flex-wrap: nowrap;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: clamp(11px, 3.4vw, 14px); font-weight: 700; white-space: nowrap;
-  min-height: 20px; transition: opacity 0.35s ease;
-}
-.random-ticker.tick-fade { opacity: 0.25; }
-.tick-up { color: #4ade80; }
-.tick-down { color: #f87171; }
-.tick-arrow { font-size: 0.8em; }
+/* Album grid: 2 columns, cards stretch to fill the whole mobile page
+   (viewport minus vault header + search), no scroll, no gap below. */
 .folder-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-auto-rows: 1fr;
-  gap: 16px;
-  margin-top: 16px;
-  /* Fill the one mobile page: viewport minus vault header/search/ticker. */
-  min-height: clamp(360px, calc(100svh - 285px), 620px);
+  gap: 12px;
+  margin-top: 12px;
+  height: max(430px, calc(100svh - 208px));
 }
 @media (min-width: 640px) {
-  .folder-grid { grid-template-columns: 1fr 1fr 1fr; min-height: min(52svh, 460px); }
-  .random-ticker { justify-content: center; gap: 28px; }
+  .folder-grid { grid-template-columns: 1fr 1fr 1fr; height: min(74svh, 640px); }
 }
 .folder-card {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 16px;
-  padding: 18px 14px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 22px;
+  padding: 7px 7px 0;
   cursor: pointer;
-  display: flex; flex-direction: column; gap: 6px; justify-content: center;
+  display: flex; flex-direction: column;
   position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 10px 26px rgba(0, 0, 0, 0.45);
+  min-height: 0;
 }
-.folder-icon { line-height: 0; color: #cfe6ff; }
+.album-preview {
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(165deg, #2b2b2b 0%, #171717 55%, #0d0d0d 100%);
+}
+.album-preview-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.album-preview-icon { line-height: 0; color: #e8e8e8; }
+.album-preview-icon .folder-svg { width: 56px; height: 56px; stroke-width: 1.3; }
+.album-note-preview {
+  flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  padding: 16px 14px; gap: 6px; text-align: left;
+}
+.album-note-title {
+  font-size: 16px; font-weight: 700; color: #ffffff; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.album-note-body {
+  font-size: 13px; color: rgba(255, 255, 255, 0.55); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
+.folder-card-body {
+  padding: 11px 6px 13px;
+  text-align: center;
+  display: flex; flex-direction: column; gap: 1px;
+}
+.folder-card-name { font-weight: 500; font-size: 19px; color: #ffffff; line-height: 1.25; }
+.folder-count { font-size: 14px; color: #8a8a8a; line-height: 1.3; }
+.folder-move { position: absolute; top: 13px; right: 13px; display: flex; gap: 2px; z-index: 2; }
+.folder-move button {
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px;
+  color: #ffffff; font-size: 13px; cursor: pointer; padding: 3px 8px;
+}
+.folder-move button:disabled { opacity: 0.3; cursor: default; }
+/* Subfolders inside a folder: same album cards, natural height. */
+.subfolder-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+.subfolder-grid .folder-card { min-height: 190px; }
+.subfolder-grid .album-preview { min-height: 104px; }
+@media (min-width: 640px) { .subfolder-grid { grid-template-columns: 1fr 1fr 1fr; } }
+.folder-icon { line-height: 0; color: #e8e8e8; }
 .folder-svg { width: 34px; height: 34px; }
 .thumb .folder-svg { width: 22px; height: 22px; }
-.folder-card.trash-card { border-style: dashed; }
 /* Subtle fade-in for vault cards/rows (no glow/particles) */
 @keyframes a4fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .folder-card, .item-row, .card { animation: a4fade 0.35s ease both; }
 @media (prefers-reduced-motion: reduce) { .folder-card, .item-row, .card { animation: none; } }
-.folder-card-name { font-weight: 700; font-size: 16px; }
-.folder-count { font-size: 12px; color: rgba(255, 255, 255, 0.8); }
-.folder-move { position: absolute; top: 8px; right: 8px; display: flex; gap: 2px; }
-.folder-move button {
-  background: transparent; border: 0; color: rgba(255, 255, 255, 0.85);
-  font-size: 14px; cursor: pointer; padding: 2px 5px;
-}
-.folder-move button:disabled { opacity: 0.3; cursor: default; }
 #folderView { margin-top: 20px; }
 #folderBack { padding: 8px 12px; margin-bottom: 4px; }
 .folder-head {
@@ -472,9 +557,10 @@ body {
 .item-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .item-row {
   display: flex; align-items: center; gap: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
   padding: 8px 10px;
   cursor: pointer;
 }
@@ -493,10 +579,10 @@ body {
 .item-row-type { font-size: 11px; text-transform: uppercase; color: rgba(255, 255, 255, 0.75); }
 .vault .empty { color: rgba(255, 255, 255, 0.85); }
 
-/* Full-screen viewer — vault blue-blue scope */
+/* Full-screen viewer — black scope */
 .viewer {
   position: fixed; inset: 0; z-index: 120;
-  background: rgba(6, 18, 36, 0.97);
+  background: rgba(0, 0, 0, 0.97);
   color: #fff;
   display: flex; flex-direction: column;
   overscroll-behavior: contain;
@@ -511,12 +597,13 @@ body {
 .viewer-text { white-space: pre-wrap; font-size: 16px; line-height: 1.6; }
 .viewer-img { width: 100%; border-radius: 10px; }
 .viewer-pdf { width: 100%; height: 70vh; border: 0; border-radius: 10px; background: #fff; }
-.viewer-body a { color: #9ec5ff; word-break: break-all; }
+.viewer-body a { color: #ffffff; text-decoration: underline; word-break: break-all; }
 
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  background: #14171c; color: #fff;
-  border: 1px solid var(--border);
+  background: rgba(28, 31, 36, 0.78); color: #fff;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px; padding: 10px 18px;
   font-size: 14px; z-index: 200;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
@@ -535,7 +622,6 @@ body {
 .trash-bulk { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .btn-danger { background: #7a1f1f !important; color: #fff !important; border: 1px solid #a33 !important; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 .trash-check { width: 20px; height: 20px; flex: 0 0 auto; }
-.folder-card.trash-card { border-style: dashed; }
 
 /* Comment-style entry: visually masked where supported, but not a
    password field, so browsers do not offer to save it. */
