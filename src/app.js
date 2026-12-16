@@ -248,6 +248,9 @@ function routeFromPath(pathname) {
   if (!seg.length) return { state: { level: "home", url: "/" }, view: "home" };
   const [a, b, c] = seg;
   if (a === "today" && !b) return { state: { level: "view", name: "today", url: "/today" }, view: "today" };
+  if (a === "videos" && !b) return { state: { level: "view", name: "videos", url: "/videos" }, view: "videos" };
+  if (a === "tools" && !b) return { state: { level: "view", name: "tools", url: "/tools" }, view: "tools" };
+  if (a === "saved" && !b) return { state: { level: "view", name: "saved", url: "/saved" }, view: "saved" };
   if (a === "calendar" && !b) return { state: { level: "view", name: "calendar", url: "/calendar" }, view: "calendar" };
   if (a === "news" && !b) return { state: { level: "view", name: "articles", url: "/news" }, view: "articles" };
   if (a === "news" && b && c) return { state: { level: "article", id: c, url: pathname }, view: "article", id: c };
@@ -257,7 +260,7 @@ function routeFromPath(pathname) {
   if (a === "learn" && b) return { state: { level: "learn", id: b, url: pathname }, view: "learn-article", id: b };
   if (a === "courses" && !b) return { state: { level: "view", name: "courses", url: "/courses" }, view: "courses" };
   if (a === "courses" && b) return { state: { level: "course", id: b, url: pathname }, view: "course-article", id: b };
-  if (["about", "privacy", "terms", "contact", "disclaimer", "social"].includes(a) && !b) {
+  if (["about", "privacy", "terms", "contact", "disclaimer", "social", "credits"].includes(a) && !b) {
     return { state: { level: "view", name: a, url: "/" + a }, view: a };
   }
   return { state: { level: "view", name: "notfound", url: pathname }, view: "notfound" };
@@ -288,15 +291,38 @@ let currentArticleSlug = null;
 // built-in articles below are shown, so the site never looks broken.
 let liveNews = null;      // normalised items once loaded
 let newsState = "loading"; // loading | live | fallback
-const CATEGORY_IMAGES = {
-  Forex: "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80",
-  "Stock Market": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80",
-  World: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80",
-  Gold: "https://images.unsplash.com/photo-1610375461246-83df859d849d?auto=format&fit=crop&w=900&q=80",
-  Finance: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80",
-  Crypto: "https://images.unsplash.com/photo-1518546305927-5a555bb7020d?auto=format&fit=crop&w=900&q=80",
-  Business: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80",
+// Real photos only — never AI-generated, never random. News photos come
+// from the publisher's own RSS feed (credited on the story page). When a
+// feed provides no image, an illustrative licensed stock photo from
+// Unsplash (Unsplash License: free to use, attribution appreciated) is
+// matched to the story topic. See /credits for the full policy.
+const stockImg = (id, w = 900) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
+const IMAGE_POOLS = {
+  Forex: ["1580519542036-c47de6196ba5", "1526304640581-d334cdbbf45e", "1590283603385-17ffb3a7f29f", "1611974789855-9c2a0a7236a3"],
+  Gold: ["1610375461246-83df859d849d", "1590283603385-17ffb3a7f29f", "1526304640581-d334cdbbf45e"],
+  "Stock Market": ["1611974789855-9c2a0a7236a3", "1642790106117-e829e14a795f", "1590283603385-17ffb3a7f29f", "1579532537598-459ecdaf39cc"],
+  Finance: ["1554224155-6726b3ff858f", "1460925895917-afdab827c52f", "1551288049-bebda4e38f71", "1526304640581-d334cdbbf45e"],
+  Crypto: ["1518546305927-5a555bb7020d", "1621761191319-c6fb62004040", "1551288049-bebda4e38f71"],
+  World: ["1451187580459-43490279c0fa", "1521295121783-8a321d551ad2"],
+  Business: ["1486406146926-c627a92ad1ab", "1454165804606-c3d57bc86b40", "1507679799987-c73779587ccf", "1559526324-4b87b5e36e44"],
 };
+function fallbackImageFor(title, category) {
+  const t = String(title || "").toLowerCase();
+  let pool = IMAGE_POOLS[category] || IMAGE_POOLS.Finance;
+  if (/\b(gold|xauusd|bullion)\b/.test(t)) pool = IMAGE_POOLS.Gold;
+  else if (/\b(bitcoin|btc|ethereum|crypto|ether)\b/.test(t)) pool = IMAGE_POOLS.Crypto;
+  else if (/\b(dollar|fed|federal reserve|inflation|cpi|interest rate|rate cut|rate hike)\b/.test(t)) pool = IMAGE_POOLS.Finance;
+  else if (/\b(nifty|sensex|india|indian|rbi)\b/.test(t)) pool = IMAGE_POOLS["Stock Market"];
+  return stockImg(pool[parseInt(stableHash(title || category), 36) % pool.length]);
+}
+const CATEGORY_IMAGES = Object.fromEntries(Object.entries(IMAGE_POOLS).map(([k, v]) => [k, stockImg(v[0])]));
+function newsImg(a, cls, w, h, eager) {
+  const fb = a.imageFallback || fallbackImageFor(a.title, a.category);
+  return `<img class="${cls}" src="${esc(a.image || fb)}" data-fallback="${esc(fb)}" alt="${esc(a.title)}" width="${w}" height="${h}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;if(this.src!==this.dataset.fallback)this.src=this.dataset.fallback">`;
+}
+function heroImg(id, alt) {
+  return `<figure class="page-hero"><img src="${stockImg(id, 1200)}" alt="${esc(alt)}" width="1200" height="500" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>Photo: Unsplash (illustrative) · <a href="/credits" data-route="/credits">Photo credits</a></figcaption></figure>`;
+}
 
 function timeAgo(iso) {
   const t = Date.parse(iso || "");
@@ -327,7 +353,9 @@ async function loadLiveNews() {
       category: n.category || "Finance",
       title: String(n.title || ""),
       excerpt: String(n.summary || ""),
-      image: /^https:\/\//.test(n.image || "") ? n.image : (CATEGORY_IMAGES[n.category] || CATEGORY_IMAGES.Finance),
+      image: /^https:\/\//.test(n.image || "") ? n.image : fallbackImageFor(n.title, n.category),
+      imageFallback: fallbackImageFor(n.title, n.category),
+      imageCredit: /^https:\/\//.test(n.image || "") ? `Photo: ${n.source || "publisher"} (via its news feed)` : "Photo: Unsplash (illustrative)",
       source: String(n.source || ""),
       link: /^https:\/\//.test(n.link || "") ? n.link : "",
       date: timeAgo(n.publishedAt),
@@ -358,7 +386,7 @@ function renderChips() {
 
 function articleCard(a) {
   return `<article class="card" data-id="${esc(a.id)}">
-    <img class="card-img" src="${esc(a.image)}" alt="${esc(a.title)}" width="900" height="500" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
+    ${newsImg(a, "card-img", 900, 500)}
     <div class="card-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="card-title">${esc(a.title)}</h3>
@@ -374,7 +402,7 @@ const adSlot = (id) => `<div class="ad-slot" data-ad-slot="${id}" aria-hidden="t
 
 function streamRow(a) {
   return `<article class="stream-row card" data-id="${esc(a.id)}">
-    <img class="stream-img" src="${esc(a.image)}" alt="${esc(a.title)}" width="300" height="200" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/300/200'">
+    ${newsImg(a, "stream-img", 300, 200)}
     <div class="stream-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="stream-title">${esc(a.title)}</h3>
@@ -581,6 +609,164 @@ const COURSES = [
 /* Keyword-intent section copy + FAQ (natural language, no stuffing).
    Targets: forex news today, gold news today, crypto news today,
    stock market news today, business news today, finance news. */
+
+/* ================= Free video lessons (YouTube embeds) =================
+   Hand-picked free lessons from established educators' official
+   channels, verified 2026-12-16 (title + channel checked). Videos
+   stay on YouTube and are embedded with the privacy-enhanced
+   youtube-nocookie player only after a click — nothing is downloaded
+   or rehosted. Education only; several creators also sell premium
+   training, noted honestly where relevant. */
+const VIDEOS = [
+  { yt: "_KRelepN4Ek", cat: "Forex", level: "Beginner", lang: "English", channel: "Rayner Teo", channelUrl: "https://www.youtube.com/@tradingwithrayner",
+    title: "Forex Trading for Beginners #1: What is Forex Trading and How Does it Work",
+    desc: "Part 1 of a free step-by-step beginner series: what the forex market is, who trades it, and how currency pairs move.",
+    note: "Free series on YouTube; the creator also sells premium training — you do not need it to learn the basics." },
+  { yt: "FYt_wb_kOtQ", cat: "Forex", level: "Beginner", lang: "English", channel: "Rayner Teo", channelUrl: "https://www.youtube.com/@tradingwithrayner",
+    title: "Forex Trading for Beginners #2: What are the Major Currency Pairs",
+    desc: "Part 2 of the same free series: EUR/USD, GBP/USD, USD/JPY and the other major pairs beginners actually watch.",
+    note: "" },
+  { yt: "z7538iNe2Pw", cat: "Forex", level: "Beginner", lang: "English", channel: "Trading 212", channelUrl: "https://www.youtube.com/@Trading212",
+    title: "Forex Trading for Beginners",
+    desc: "A broker academy's plain-English introduction to forex: pairs, pips, leverage and how a trade is placed.",
+    note: "Older video — the fundamentals still hold, but app screens and examples are dated. It is a broker's channel, so ignore any product push." },
+  { yt: "GprwlQ-5OC4", cat: "Forex", level: "Beginner", lang: "English", channel: "Adam Khoo", channelUrl: "https://www.youtube.com/@AdamKhoo",
+    title: "Professional Forex Trading Course Lesson 1",
+    desc: "Lesson 1 of Adam Khoo's forex course: what forex is, the 24-hour market, currency symbols, reading quotes and lot sizes.",
+    note: "Lesson 1 is free on YouTube; the full course is paid. The free lesson alone covers the core vocabulary well." },
+  { yt: "RB0wCB3Q9MQ", cat: "Gold", level: "Beginner", lang: "Hindi / Urdu", channel: "Qazi Forex Tips", channelUrl: "https://www.youtube.com/@QaziForexTips",
+    title: "XAUUSD Explained: Gold Trading, Buy & Sell, Forex Market Hours (Urdu/Hindi)",
+    desc: "Gold (XAUUSD) explained in Hindi/Urdu: troy ounce vs tola, why the chart price differs from the jeweller's rate, buy/sell meaning and market hours in India/Pakistan time.",
+    note: "Free structured course in Hindi/Urdu; the channel states it does not sell signals or promise profit. Still verify everything yourself and practise on demo." },
+  { yt: "C3KRwfj9F8Q", cat: "Charts & Risk", level: "Beginner", lang: "English", channel: "Rayner Teo", channelUrl: "https://www.youtube.com/@tradingwithrayner",
+    title: "The Ultimate Candlestick Patterns Trading Course (For Beginners)",
+    desc: "A full free candlestick course: engulfing patterns, hammer, shooting star, doji, morning/evening star — and how NOT to trade patterns blindly.",
+    note: "Free course; premium training is promoted in the description. Patterns are probabilities, never guarantees." },
+  { yt: "y7iVTTH5tOA", cat: "Stock Market", level: "Beginner", lang: "English", channel: "Rayner Teo", channelUrl: "https://www.youtube.com/@tradingwithrayner",
+    title: "The Ultimate Stock Trading Course (for Beginners)",
+    desc: "A 97-minute free stock trading course: what a stock is, fundamental vs technical analysis, position sizing and a full risk-management chapter.",
+    note: "Long but structured, with chapter timestamps. Free; premium training is promoted in the description." },
+  { yt: "Wnf2vKG90w8", cat: "Crypto", level: "Beginner", lang: "English", channel: "Binance Academy", channelUrl: "https://www.youtube.com/@BinanceAcademy",
+    title: "What is Bitcoin — Explained for Beginners",
+    desc: "Binance Academy's official explainer: what Bitcoin is, how the blockchain works, and the 21 million supply cap.",
+    note: "Exchange-run academy — good on concepts and security; remember the exchange earns when you trade." },
+  { yt: "a5XfQWUUZM8", cat: "Crypto", level: "Beginner", lang: "English", channel: "Binance Academy", channelUrl: "https://www.youtube.com/@BinanceAcademy",
+    title: "What is Cryptocurrency — Explained for Beginners",
+    desc: "Cryptocurrency basics from Binance Academy: coins vs tokens, wallets, and why prices swing so hard.",
+    note: "Exchange-run academy — learn the concepts and custody safety first, strategy later." },
+  { yt: "yahEP620480", cat: "Finance & Macro", level: "Beginner", lang: "English", channel: "Khan Academy", channelUrl: "https://www.youtube.com/@khanacademy",
+    title: "What is Inflation? — Khan Academy",
+    desc: "Inflation explained clearly: why CPI releases move the dollar, gold and stocks within minutes.",
+    note: "Fully free nonprofit education, no sales angle." },
+  { yt: "C8Eb4-Wz27A", cat: "Finance & Macro", level: "Beginner", lang: "English", channel: "Khan Academy", channelUrl: "https://www.youtube.com/@khanacademy",
+    title: "Monetary Policy Tools — Khan Academy",
+    desc: "How central banks use interest rates and other tools — the background behind every Fed, ECB and RBI decision headline.",
+    note: "Fully free nonprofit education, no sales angle." },
+  { yt: "uBlmA-ZXXZw", cat: "Finance & Macro", level: "Beginner", lang: "English", channel: "Zerodha Varsity", channelUrl: "https://www.youtube.com/@varsitybyzerodha",
+    title: "What is GDP? Explained — Zerodha Varsity",
+    desc: "GDP explained for Indian learners by Zerodha's free education arm — why growth data moves markets.",
+    note: "Free and India-focused. Varsity also runs Hindi material on its website and Hindi channel." },
+  { yt: "tHxwyWnNu0c", cat: "Stock Market", level: "Beginner", lang: "Hindi / Hinglish", channel: "CA Rachana Ranade", channelUrl: "https://www.youtube.com/@CARachanaRanade",
+    title: "How to Start Investing in Your 20s — CA Rachana Ranade",
+    desc: "A popular Hindi/Hinglish starting point for Indian beginners: why to start early, and the basic order of investing steps.",
+    note: "Free video; the creator also sells paid courses — the free basics here are enough to begin learning." },
+];
+const VIDEO_CATS = ["Forex", "Gold", "Charts & Risk", "Crypto", "Stock Market", "Finance & Macro"];
+const LESSON_VIDEO = { l1: "_KRelepN4Ek", l13: "_KRelepN4Ek", l14: "FYt_wb_kOtQ", l17: "C3KRwfj9F8Q", l4: "C3KRwfj9F8Q", l3: "y7iVTTH5tOA", l2: "y7iVTTH5tOA", l6: "RB0wCB3Q9MQ", l16: "RB0wCB3Q9MQ", l19: "Wnf2vKG90w8", l7: "a5XfQWUUZM8", l11: "yahEP620480", l10: "C8Eb4-Wz27A", l18: "tHxwyWnNu0c" };
+const COURSE_VIDEOS = {
+  "BabyPips": ["_KRelepN4Ek", "FYt_wb_kOtQ", "z7538iNe2Pw"],
+  "IG": ["GprwlQ-5OC4", "z7538iNe2Pw"],
+  "Binance": ["Wnf2vKG90w8", "a5XfQWUUZM8"],
+  "Zerodha": ["uBlmA-ZXXZw", "tHxwyWnNu0c"],
+  "Investopedia": ["yahEP620480", "C8Eb4-Wz27A"],
+  "TradingView": ["C3KRwfj9F8Q", "y7iVTTH5tOA"],
+  "StockCharts": ["C3KRwfj9F8Q", "y7iVTTH5tOA"],
+  "Khan Academy": ["yahEP620480", "C8Eb4-Wz27A", "uBlmA-ZXXZw"],
+};
+const videoById = (yt) => VIDEOS.find((v) => v.yt === yt);
+function videoCard(v) {
+  return `<article class="card video-card">
+    <button type="button" class="video-facade" data-yt="${esc(v.yt)}" aria-label="Play video: ${esc(v.title)} by ${esc(v.channel)}">
+      <img src="https://i.ytimg.com/vi/${esc(v.yt)}/hqdefault.jpg" alt="${esc(v.title)} — video thumbnail" width="480" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+    </button>
+    <div class="card-body">
+      <span class="cat-tag">${esc(v.cat)}</span> <span class="cat-tag level-tag">${esc(v.level)}</span> <span class="cat-tag level-tag">${esc(v.lang)}</span>
+      <h3 class="card-title">${esc(v.title)}</h3>
+      <p class="card-meta">by <a href="${esc(v.channelUrl)}" target="_blank" rel="noopener noreferrer">${esc(v.channel)}</a> · Free on YouTube</p>
+      <p class="card-excerpt">${esc(v.desc)}</p>
+      ${v.note ? `<p class="course-review">${esc(v.note)}</p>` : ""}
+      <div class="card-foot">${bookmarkBtn("video", v.yt, v.title, "/videos")}${shareBar(v.title + " — free video lesson", "/videos")}</div>
+    </div></article>`;
+}
+function bindVideos(root) {
+  $$(".video-facade", root).forEach((b) => {
+    if (b.dataset.bound) return;
+    b.dataset.bound = "1";
+    b.addEventListener("click", () => {
+      const wrap = document.createElement("div");
+      wrap.className = "video-embed";
+      wrap.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" title="YouTube video player" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+      b.replaceWith(wrap);
+    });
+  });
+}
+
+/* Saved bookmarks — browser localStorage only, no account, nothing
+   leaves the device. */
+const SAVED_KEY = "a4_saved_v1";
+function loadSaved() { try { const v = JSON.parse(localStorage.getItem(SAVED_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+function storeSaved(list) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)); } catch { /* private mode */ } }
+const isSaved = (type, id) => loadSaved().some((s) => s.type === type && s.id === id);
+function bookmarkBtn(type, id, title, path) {
+  const on = isSaved(type, id);
+  return `<button type="button" class="bookmark-btn${on ? " saved" : ""}" data-bm-type="${esc(type)}" data-bm-id="${esc(id)}" data-bm-title="${esc(title)}" data-bm-path="${esc(path)}" aria-pressed="${on}">${on ? "Saved" : "Save"}</button>`;
+}
+function bindBookmarks(root) {
+  $$(".bookmark-btn", root).forEach((b) => {
+    if (b.dataset.bound) return;
+    b.dataset.bound = "1";
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const { bmType, bmId, bmTitle, bmPath } = b.dataset;
+      let list = loadSaved();
+      if (list.some((s) => s.type === bmType && s.id === bmId)) {
+        list = list.filter((s) => !(s.type === bmType && s.id === bmId));
+        toast("Removed from saved");
+      } else {
+        list.unshift({ type: bmType, id: bmId, title: bmTitle, path: bmPath, at: Date.now() });
+        toast("Saved on this device");
+      }
+      storeSaved(list);
+      $$(`.bookmark-btn[data-bm-type="${bmType}"][data-bm-id="${bmId}"]`).forEach((x) => {
+        const on = isSaved(bmType, bmId);
+        x.classList.toggle("saved", on);
+        x.setAttribute("aria-pressed", String(on));
+        x.textContent = on ? "Saved" : "Save";
+      });
+      if (currentView === "saved") showView("saved");
+    });
+  });
+}
+
+/* Lesson/course cover photos (Unsplash, illustrative). */
+const LESSON_IMAGES = {
+  l1: "1580519542036-c47de6196ba5", l2: "1484480974693-6ca0a78fb36b", l3: "1590283603385-17ffb3a7f29f",
+  l4: "1642790106117-e829e14a795f", l5: "1434030216411-0b793f4b4173", l6: "1610375461246-83df859d849d",
+  l7: "1621761191319-c6fb62004040", l8: "1456513080510-7bf3a84b82f8", l9: "1456513080510-7bf3a84b82f8",
+  l10: "1579532537598-459ecdaf39cc", l11: "1506784983877-45594efa4cbe", l12: "1559526324-4b87b5e36e44",
+  l13: "1518186285589-2f7649de83e0", l14: "1526304640581-d334cdbbf45e", l15: "1460925895917-afdab827c52f",
+  l16: "1610375461246-83df859d849d", l17: "1590283603385-17ffb3a7f29f", l18: "1611974789855-9c2a0a7236a3",
+  l19: "1518546305927-5a555bb7020d",
+};
+const COURSE_IMAGES = {
+  "BabyPips": "1580519542036-c47de6196ba5", "IG": "1518186285589-2f7649de83e0",
+  "Binance": "1621761191319-c6fb62004040", "Zerodha": "1611974789855-9c2a0a7236a3",
+  "Investopedia": "1456513080510-7bf3a84b82f8", "TradingView": "1642790106117-e829e14a795f",
+  "StockCharts": "1590283603385-17ffb3a7f29f", "Khan Academy": "1434030216411-0b793f4b4173",
+};
+const coverImg = (id, alt) => `<img class="card-img" src="${stockImg(id)}" alt="${esc(alt)}" width="900" height="500" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+
 const SECTION_INFO = {
   "Forex": { h1: "Forex News Today", intro: "Today's forex news in one place: major currency pairs, the US dollar, central-bank decisions and the data releases moving exchange rates — headlines updated through the day, each credited to its publisher with a link to the full story.",
     lessons: ["l13", "l14", "l10", "l11"],
@@ -739,6 +925,208 @@ function trendingArticles(items, count = 5) {
   return out;
 }
 
+
+/* ================= Daily-return helpers =================
+   Next-event countdown (from the official-schedule calendar above),
+   market session clock in IST, trading word + quiz of the day
+   (original, rotates daily), all computed locally — no fake prices. */
+function fmtDuration(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return (d ? `${d}d ` : "") + `${h}h ${m}m ${sec}s`;
+}
+function countdownHtml() {
+  const now = Date.now();
+  const e = CALENDAR_EVENTS.find((x) => Date.parse(x.at) > now);
+  if (!e) return "";
+  const when = new Date(e.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return `<div class="countdown" data-countdown="${esc(e.at)}">
+    <span class="live-badge">NEXT BIG EVENT</span>
+    <strong>${esc(e.title)}</strong>
+    <span class="countdown-time" data-countdown-time>${esc(fmtDuration(Date.parse(e.at) - now))}</span>
+    <p>${esc(when)} IST · ${esc(e.currency)} · high impact · ${routeLink("/calendar", "Full economic calendar")}</p>
+  </div>`;
+}
+let tickTimer = null;
+function startTicker() {
+  if (tickTimer) return;
+  const tick = () => {
+    $$("[data-countdown]").forEach((el) => {
+      const t = el.querySelector("[data-countdown-time]");
+      if (t) t.textContent = fmtDuration(Date.parse(el.dataset.countdown) - Date.now());
+    });
+  };
+  tick();
+  if (/jsdom/i.test(navigator.userAgent || "")) { tickTimer = -1; return; }
+  tickTimer = setInterval(tick, 1000);
+}
+/* Approximate standard session hours in UTC. They shift by an hour
+   with daylight saving in London/New York — labelled as approximate,
+   never presented as live market data. */
+const SESSIONS = [["Sydney", 21, 6], ["Tokyo", 0, 9], ["London", 8, 17], ["New York", 13, 22]];
+function istClock(utcHour) {
+  const mins = Math.round(((utcHour + 5.5) % 24) * 60);
+  const h24 = Math.floor(mins / 60), m = mins % 60;
+  const ap = h24 >= 12 ? "PM" : "AM";
+  const h = h24 % 12 || 12;
+  return `${h}:${String(m).padStart(2, "0")} ${ap}`;
+}
+function sessionStrip() {
+  const now = new Date();
+  const utcH = now.getUTCHours() + now.getUTCMinutes() / 60;
+  const chips = SESSIONS.map(([name, open, close]) => {
+    const isOpen = open < close ? (utcH >= open && utcH < close) : (utcH >= open || utcH < close);
+    return `<span class="session-chip${isOpen ? " open" : ""}"><span class="session-dot" aria-hidden="true"></span>${esc(name)} <strong>${isOpen ? "Open" : "Closed"}</strong><small>${istClock(open)}–${istClock(close)} IST</small></span>`;
+  }).join("");
+  const istNow = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+  return `<section class="section session-strip" aria-label="Market sessions">
+    <div class="section-head"><h2 class="section-title">Market sessions now</h2><span class="card-meta">${esc(istNow)} IST</span></div>
+    <div class="session-row">${chips}</div>
+    <p class="learn-intro">London + New York overlap (evening IST) is usually the most active time for forex and gold. Hours are approximate and shift with daylight saving.</p>
+  </section>`;
+}
+const DAILY_WORDS = [
+  ["Pip", "The small unit a currency pair moves in — for EUR/USD, 1.0850 to 1.0851 is one pip."],
+  ["Lot", "Trade size. A standard lot is 100,000 units; a micro lot is 1,000 units (0.01)."],
+  ["Spread", "The gap between buy and sell price — your first cost on every trade."],
+  ["Leverage", "Borrowed buying power. It magnifies gains and losses equally; it never improves your odds."],
+  ["Margin", "The deposit locked while a leveraged trade is open. It is not a fee, but losses come out of it."],
+  ["Stop-loss", "A pre-set exit that caps your loss if price goes against you. Decide it before entering."],
+  ["Take-profit", "A pre-set exit that banks profit at your target price."],
+  ["Support", "A price area where buyers stepped in before. A zone, not an exact line."],
+  ["Resistance", "A price area where sellers stepped in before and price turned down."],
+  ["Trend", "The overall direction: higher highs and higher lows is an uptrend; the reverse is a downtrend."],
+  ["Candlestick", "One candle shows open, high, low and close for a period — a story of buyers vs sellers."],
+  ["Volatility", "How fast and far price moves. Gold and crypto are high-volatility; size positions accordingly."],
+  ["Liquidity", "How easily you can buy/sell without moving the price. Major pairs are the most liquid."],
+  ["Slippage", "Getting filled at a worse price than clicked, common in fast news moves."],
+  ["Swap", "The overnight interest charge or credit for holding a leveraged position past the daily cut-off."],
+  ["Drawdown", "The fall from your account's peak to its lowest point. Surviving drawdown is the real skill."],
+  ["Risk-reward ratio", "Potential profit divided by potential loss. 1:2 means risking 1 to make 2."],
+  ["Position size", "How much you buy/sell, calculated from your risk amount and stop distance — never a guess."],
+  ["Demo account", "Practice trading with virtual money on live prices. The only safe place to make beginner mistakes."],
+  ["Economic calendar", "The schedule of data releases and rate decisions that move markets. Check it before trading."],
+  ["CPI", "Consumer Price Index — the main inflation report. Hot CPI usually pushes rate expectations up."],
+  ["NFP", "US non-farm payrolls — the monthly jobs report, famous for violent first-minute spikes."],
+  ["Central bank", "The institution setting interest rates: Federal Reserve, ECB, RBI and others."],
+  ["Safe haven", "An asset investors rush to in fear — gold and the US dollar are classic examples."],
+  ["Bull market", "A sustained rising market. Bulls push prices up with their horns."],
+  ["Bear market", "A sustained falling market, often defined as 20% down from the peak."],
+  ["Diversification", "Spreading risk so one bad position cannot finish the account."],
+  ["Trading journal", "A written record of every trade and why you took it. The cheapest mentor you will ever have."],
+];
+const DAILY_QUIZ = [
+  ["Your account is 10,000 and you risk 1% per trade. How much is at risk on one trade?", ["100", "1,000", "10"], 0, "1% of 10,000 is 100. Small, fixed risk is how traders survive losing streaks."],
+  ["What does XAUUSD quote?", ["Silver in dollars", "One troy ounce of gold in US dollars", "Gold in rupees"], 1, "XAU is gold's code; XAUUSD is one troy ounce of gold priced in dollars."],
+  ["Leverage mainly does what?", ["Improves your win rate", "Magnifies both gains and losses", "Removes the spread"], 1, "Leverage only scales size. It never makes a bad trade good."],
+  ["A wider stop-loss with the same risk amount means your position size should be…", ["Bigger", "Smaller", "Unchanged"], 1, "Risk amount divided by stop distance gives size — wider stop, smaller size."],
+  ["Which release is famous for violent first-minute spikes?", ["US non-farm payrolls (NFP)", "Weekly weather report", "Company logo launch"], 0, "NFP and CPI are classic spike events. Beginners watch, not chase."],
+  ["Support is best described as…", ["A guaranteed floor price", "An area where buyers stepped in before", "A broker setting"], 1, "Support is a zone from history, never a guarantee."],
+  ["The spread is…", ["A profit bonus", "The buy-sell price gap you pay to enter", "A type of chart"], 1, "You start every trade slightly negative because of the spread."],
+  ["Hotter-than-expected US inflation (CPI) usually pushes expectations toward…", ["Rate cuts", "Higher-for-longer rates", "No change ever"], 1, "Hot CPI makes central banks less likely to cut — dollar and gold react fast."],
+  ["A micro lot (0.01) in forex is how many units?", ["100", "1,000", "100,000"], 1, "Standard lot 100,000; mini 10,000; micro 1,000 units."],
+  ["Revenge trading means…", ["A planned strategy", "Trading emotionally to win back a loss quickly", "Trading only on Fridays"], 1, "It is one of the three classic account killers, with FOMO and overtrading."],
+  ["Gold often rises when…", ["The dollar strengthens sharply", "Fear rises and rate-cut hopes grow", "Spreads widen"], 1, "Safe-haven demand plus lower rate expectations usually support gold."],
+  ["Before trading real money, the safest first step is…", ["Maximum leverage", "Demo practice with a journal", "Copying signals"], 1, "Demo first, journal everything, then tiny live size."],
+  ["A green candle closing near its high suggests…", ["Buyers controlled that period", "Sellers controlled that period", "Nothing at all"], 0, "Close near the high means buyers won that candle's fight."],
+  ["Drawdown is…", ["A deposit method", "The fall from account peak to trough", "A chart pattern"], 1, "Managing drawdown is what keeps you in the game."],
+  ["Which session overlap is usually most active for forex?", ["Sydney + Tokyo", "London + New York", "None, all equal"], 1, "London-New York overlap (evening IST) has the deepest liquidity."],
+  ["A 1:2 risk-reward trade risks 50 to potentially make…", ["25", "50", "100"], 2, "Risk 1 part to make 2 parts: 50 risk, 100 target."],
+  ["Slippage happens most when…", ["Markets are calm", "News makes price jump fast", "You use a demo account"], 1, "Fast markets fill orders at worse prices — another reason to avoid news spikes."],
+  ["The RBI is…", ["A crypto exchange", "India's central bank", "A charting tool"], 1, "Reserve Bank of India sets India's policy rate."],
+  ["Diversification mainly protects you from…", ["All losses", "One position ruining the account", "Paying spreads"], 1, "It cannot remove risk, but it stops a single mistake being fatal."],
+  ["Your stop-loss should be decided…", ["After entering, if losing", "Before entering the trade", "By the broker"], 1, "Plan the exit before the entry — every time."],
+];
+function dayNumberIST() {
+  return Math.floor(Date.parse(istDayKey(Date.now()) + "T00:00:00Z") / 86400000);
+}
+function dailyCard() {
+  const n = dayNumberIST();
+  const [word, meaning] = DAILY_WORDS[n % DAILY_WORDS.length];
+  const [q, opts, answer, explain] = DAILY_QUIZ[n % DAILY_QUIZ.length];
+  let done = null, streak = 0;
+  try {
+    done = JSON.parse(localStorage.getItem("a4_quiz_done") || "null");
+    streak = (JSON.parse(localStorage.getItem("a4_quiz_streak") || "{}").count) || 0;
+  } catch { /* private mode */ }
+  const answeredToday = done && done.day === n;
+  return `<section class="section daily-card" aria-label="Trading word and quiz of the day">
+    <div class="daily-grid">
+      <div class="daily-word">
+        <p class="hero-kicker">Trading word of the day</p>
+        <h2 class="section-title">${esc(word)}</h2>
+        <p class="learn-intro">${esc(meaning)}</p>
+        <p class="card-meta">New word + quiz every day · ${routeLink("/learn", "Free lessons")}</p>
+      </div>
+      <div class="daily-quiz" data-quiz-answer="${answer}">
+        <p class="hero-kicker">Quiz of the day${streak ? ` · ${streak}-day streak` : ""}</p>
+        <h3 class="daily-q">${esc(q)}</h3>
+        <div class="quiz-opts">${opts.map((o, i) => `<button type="button" class="quiz-opt${answeredToday ? (i === answer ? " correct" : (i === done.picked ? " wrong" : "")) : ""}" data-quiz-opt="${i}" ${answeredToday ? "disabled" : ""}>${esc(o)}</button>`).join("")}</div>
+        <p class="quiz-explain${answeredToday ? "" : " hidden"}">${answeredToday ? (done.picked === answer ? "Correct. " : "Not quite. ") : ""}${esc(explain)}</p>
+      </div>
+    </div>
+  </section>`;
+}
+function bindDaily(root) {
+  $$(".daily-quiz", root).forEach((box) => {
+    if (box.dataset.bound) return;
+    box.dataset.bound = "1";
+    const answer = Number(box.dataset.quizAnswer);
+    $$(".quiz-opt", box).forEach((b) => b.addEventListener("click", () => {
+      const picked = Number(b.dataset.quizOpt);
+      const n = dayNumberIST();
+      $$(".quiz-opt", box).forEach((x) => {
+        x.disabled = true;
+        const i = Number(x.dataset.quizOpt);
+        if (i === answer) x.classList.add("correct");
+        else if (i === picked) x.classList.add("wrong");
+      });
+      const ex = box.querySelector(".quiz-explain");
+      if (ex) { ex.classList.remove("hidden"); ex.textContent = (picked === answer ? "Correct. " : "Not quite. ") + ex.textContent; }
+      try {
+        const prev = JSON.parse(localStorage.getItem("a4_quiz_streak") || "{}");
+        const count = prev.last === n - 1 ? (prev.count || 0) + 1 : (prev.last === n ? (prev.count || 1) : 1);
+        localStorage.setItem("a4_quiz_done", JSON.stringify({ day: n, picked }));
+        localStorage.setItem("a4_quiz_streak", JSON.stringify({ last: n, count }));
+      } catch { /* private mode */ }
+    }));
+  });
+}
+
+/* Free education calculators (no advice, formulas shown). */
+function bindTools(root) {
+  const num = (id) => { const el = root.querySelector("#" + id); return el ? parseFloat(el.value) : NaN; };
+  const fmt = (v, d = 2) => Number.isFinite(v) ? v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: 0 }) : "—";
+  const calcRisk = () => {
+    const out = root.querySelector("#riskOut");
+    if (!out) return;
+    const acc = num("riskAccount"), pct = num("riskPct"), entry = num("riskEntry"), stop = num("riskStop");
+    const inst = root.querySelector("#riskInst");
+    const contract = inst && inst.value === "gold" ? 100 : 100000;
+    const unitName = inst && inst.value === "gold" ? "ounces" : "units";
+    const riskAmt = acc * pct / 100;
+    const dist = Math.abs(entry - stop);
+    if (!(acc > 0 && pct > 0 && dist > 0)) { out.textContent = "Enter account size, risk %, entry and stop-loss to see the position size."; return; }
+    const units = riskAmt / dist;
+    out.innerHTML = `Risk amount: <strong>${fmt(riskAmt)}</strong> (${fmt(pct, 1)}% of account)<br>Stop distance: <strong>${fmt(dist, 4)}</strong><br>Position size: <strong>${fmt(units, 2)} ${unitName}</strong> ≈ <strong>${fmt(units / contract, 3)} lots</strong><br><small>Formula: risk amount ÷ stop distance. Contract size assumed ${contract.toLocaleString("en-IN")} ${unitName} per standard lot — check your broker's contract spec, and keep account/entry/stop in the same currency for a clean estimate.</small>`;
+  };
+  const calcPip = () => {
+    const out = root.querySelector("#pipOut");
+    if (!out) return;
+    const lot = num("pipLot");
+    if (!(lot > 0)) { out.textContent = "Choose a lot size."; return; }
+    out.innerHTML = `Forex major pair (USD-quoted, e.g. EUR/USD): ≈ <strong>$${fmt(lot * 10)}</strong> per pip<br>Gold XAUUSD: a $1 price move ≈ <strong>$${fmt(lot * 100)}</strong> profit/loss<br><small>Approximations for education: 1 standard lot ≈ $10/pip on USD-quoted majors; gold 1 lot = 100 ounces. Exact values vary by pair, price and broker.</small>`;
+  };
+  ["riskAccount", "riskPct", "riskEntry", "riskStop", "riskInst"].forEach((id) => {
+    const el = root.querySelector("#" + id);
+    if (el) el.addEventListener("input", calcRisk);
+  });
+  const pipLot = root.querySelector("#pipLot");
+  if (pipLot) pipLot.addEventListener("input", calcPip);
+  calcRisk();
+  calcPip();
+}
+
 const routeLink = (path, label) => `<a href="${esc(path)}" data-route="${esc(path)}">${esc(label)}</a>`;
 function relatedLearn(currentId, preferredIds) {
   const preferred = (preferredIds || []).map((id) => LEARN_TOPICS.find((t) => t.id === id)).filter((t) => t && t.id !== currentId);
@@ -762,7 +1150,10 @@ function showView(name, articleId) {
   else if (name === "today") setMeta(`Today's Market Brief — Forex, Gold, Crypto & Stock Headlines | ${SITE_NAME}`, "Today's market brief: the day's top forex, gold, crypto, stock market and business headlines in one shareable summary, with sources credited.", "/today");
   else if (name === "learn") { setMeta(`Learn Forex & Trading Free — Beginner Lessons | ${SITE_NAME}`, "Learn forex and trading free: beginner lessons on pips, lots, gold (XAUUSD), candlestick charts, risk management and the economic calendar. Education only.", "/learn"); setStructuredData(faqLd(LEARN_FAQ)); }
   else if (name === "courses") { setMeta(`Free Trading Courses — Forex, Crypto & Stocks | ${SITE_NAME}`, "Hand-picked genuinely free trading courses for forex, crypto and Indian stock market beginners, with honest reviews and links to the original providers.", "/courses"); setStructuredData(faqLd(COURSES_FAQ)); }
-  else if (["about", "privacy", "terms", "contact", "disclaimer", "social"].includes(name)) {
+  else if (name === "videos") setMeta(`Free Trading Video Lessons — Forex, Gold, Crypto | ${SITE_NAME}`, "Watch free trading video lessons from established educators: forex for beginners, gold (XAUUSD) in Hindi, candlestick charts, Bitcoin basics and macro explainers. Education only.", "/videos");
+  else if (name === "tools") setMeta(`Free Trading Calculators — Risk, Lot Size & Pip Value | ${SITE_NAME}`, "Free education calculators: position size from account risk and stop-loss, and pip value for forex and gold (XAUUSD). Formulas shown, no advice.", "/tools");
+  else if (name === "saved") setMeta(`Your Saved Lessons & Videos | ${SITE_NAME}`, "Lessons, courses and videos you saved on this device.", "/saved");
+  else if (["about", "privacy", "terms", "contact", "disclaimer", "social", "credits"].includes(name)) {
     setMeta(`${name[0].toUpperCase() + name.slice(1)} — ${SITE_NAME}`, HOME_META[1], "/" + name);
   }
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.nav === name));
@@ -775,7 +1166,8 @@ function showView(name, articleId) {
       const [first, ...rest] = list;
       const stream = rest.slice(0, 6);
       view.innerHTML = `
-        <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""} · ${routeLink("/today", "Today's Market Brief")}</p>
+        <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""} · ${routeLink("/today", "Today's Market Brief")} · ${routeLink("/saved", "Saved")}</p>
+        ${countdownHtml()}
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
         <section class="hero"><p class="hero-kicker">Top story</p>${articleCard(first)}</section>
         <section class="section trending"><div class="section-head"><h2 class="section-title">Trending now</h2>
@@ -784,6 +1176,12 @@ function showView(name, articleId) {
         <p class="learn-intro">Most important right now, from headlines repeated across publishers. Check ${routeLink("/calendar", "today's high-impact economic events")} before you trade.</p></section>
         <section class="section site-intro"><h2 class="section-title">Forex news today, gold and crypto headlines — plus free trading education</h2>
         <p class="learn-intro">a4ashiqur brings forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines from trusted publishers, with the source credited on every story. Start each day with ${routeLink("/today", "Today's Market Brief")}, bookmark it, and come back for fresh headlines. New to trading? Start with our ${routeLink("/learn", "free beginner lessons")} and ${routeLink("/courses", "hand-picked free courses")} — education only, no signals, no hype.</p></section>
+        ${sessionStrip()}
+        ${dailyCard()}
+        <section class="section"><div class="section-head"><h2 class="section-title">Watch &amp; learn free</h2>
+        <button type="button" class="section-more" data-goto="/videos">All video lessons &rarr;</button></div>
+        <div class="grid">${["_KRelepN4Ek", "RB0wCB3Q9MQ", "C3KRwfj9F8Q"].map((id) => videoCard(videoById(id))).join("")}</div>
+        <p class="learn-intro">Free lessons from established educators, playable right here. More in ${routeLink("/videos", "video lessons")} and ${routeLink("/courses", "free courses")}.</p></section>
         ${adSlot("home-below-hero")}
         <section class="section">
           <div class="section-head"><h2 class="section-title">Latest news</h2></div>
@@ -800,6 +1198,7 @@ function showView(name, articleId) {
         <section class="section">
           <div class="section-head"><h2 class="section-title">${esc(info.h1)}</h2></div>
           <p class="learn-intro">${esc(info.intro)} New here? Read ${routeLink("/today", "Today's Market Brief")} for the whole day in one page.</p>
+          ${heroImg(IMAGE_POOLS[activeCategory][0], info.h1 + " — illustrative photo")}
           ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories in this section right now — check the latest news instead.</p>`}
           ${faqHtml(info.faq)}
           ${relatedLearn(null, info.lessons)}
@@ -822,6 +1221,7 @@ function showView(name, articleId) {
     const list = filteredArticles();
     view.innerHTML = `<section class="section"><h2 class="section-title">Latest News Today</h2>
       <p class="learn-intro">Forex, gold, crypto, stock market, business, finance and world headlines, updated through the day. Short on time? ${routeLink("/today", "Today's Market Brief")} sums up the day on one page.</p>
+      ${heroImg("1579532537598-459ecdaf39cc", "Business newspaper with market charts — illustrative photo")}
       ${list.length ? `<div class="grid">${list.map(articleCard).join("")}</div>` : `<p class="empty">No stories match your search.</p>`}
       </section>`;
   } else if (name === "article") {
@@ -856,7 +1256,8 @@ function showView(name, articleId) {
         <h2 class="article-title">${esc(a.title)}</h2>
         <p class="byline">${a.source ? `<strong>${esc(a.source)}</strong> · ` : ""}${esc(published)}${a.read && !a.source ? " · " + esc(a.read) : ""}</p>
         ${shareBar(a.title, path)}
-        <img class="article-img" src="${esc(a.image)}" alt="${esc(a.title)}" width="900" height="500" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
+        ${newsImg(a, "article-img", 900, 500, true)}
+        <p class="photo-credit">${esc(a.imageCredit || "Photo: Unsplash (illustrative)")} · <a href="/credits" data-route="/credits">Photo credits</a></p>
         ${a.body.map((p) => `<p>${esc(p)}</p>`).join("")}
         ${a.live && a.link ? `<p class="source-line">Source: ${esc(a.source)}</p>
         <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
@@ -881,7 +1282,7 @@ function showView(name, articleId) {
       if (!items.length) return "";
       return `<section class="brief-group"><div class="section-head"><h3 class="section-title">${esc(cat)}</h3>
         <button type="button" class="section-more" data-section="${esc(cat)}">View all &rarr;</button></div>
-        <ul class="brief-list">${items.map((a) => `<li><a href="${esc(articlePath(a))}" data-route="${esc(articlePath(a))}">${esc(a.title)}</a>${a.source ? ` <span class="brief-source">— ${esc(a.source)}</span>` : ""}${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ""}</li>`).join("")}</ul></section>`;
+        <ul class="brief-list">${items.map((a) => `<li class="brief-item">${newsImg(a, "brief-thumb", 168, 112)}<div><a href="${esc(articlePath(a))}" data-route="${esc(articlePath(a))}">${esc(a.title)}</a>${a.source ? ` <span class="brief-source">— ${esc(a.source)}</span>` : ""}${a.excerpt ? `<p>${esc(a.excerpt)}</p>` : ""}</div></li>`).join("")}</ul></section>`;
     }).join("");
     setStructuredData({ "@context": "https://schema.org", "@type": "CollectionPage", name: "Today's Market Brief", description: "The day's top forex, gold, crypto, stock market and business headlines with sources credited.", url: SITE_URL + "/today", inLanguage: "en", isPartOf: { "@id": SITE_URL + "/#website" } });
     view.innerHTML = `<article class="article-full brief">
@@ -890,6 +1291,9 @@ function showView(name, articleId) {
       <p class="learn-intro">The day's top forex, gold (XAUUSD), crypto, stock market, business and finance headlines in one page — a summary of today's headlines from the publishers credited below, refreshed through the day. Bookmark this page and start here every morning.</p>
       ${newsState === "loading" ? `<p class="news-status" role="status">Loading today's headlines…</p>` : ""}
       ${shareBar("Today's Market Brief — forex, gold, crypto & stock headlines", "/today")}
+      ${heroImg("1579532537598-459ecdaf39cc", "Today's market brief — business newspaper with charts, illustrative photo")}
+      ${countdownHtml()}
+      ${sessionStrip()}
       <section class="brief-group"><div class="section-head"><h3 class="section-title">Trending / most important</h3></div>
       <div class="stream">${trendingArticles(all, 5).map(streamRow).join("")}</div></section>
       <section class="brief-group"><div class="section-head"><h3 class="section-title">High-impact events — next 7 days (IST)</h3>
@@ -912,6 +1316,9 @@ function showView(name, articleId) {
       <div class="section-head"><h2 class="section-title">Economic Calendar — High-Impact Events in IST</h2></div>
       <p class="learn-intro">Today's and upcoming high-impact economic events that move forex and gold: US CPI inflation, non-farm payrolls (NFP), Federal Reserve, ECB, Bank of England, Bank of Japan and RBI rate decisions. Times are shown in IST (India), from official publisher schedules checked on 16 December 2026. Dates can change — the credited source is the final word.</p>
       ${shareBar("Economic Calendar — CPI, NFP, Fed & rate decisions in IST", "/calendar")}
+      ${heroImg("1506784983877-45594efa4cbe", "Economic calendar planner — illustrative photo")}
+      ${countdownHtml()}
+      ${sessionStrip()}
       <h3 class="section-title">Next 14 days</h3>
       ${calendarHtml(14)}
       <h3 class="section-title">Coming up after that</h3>
@@ -927,16 +1334,19 @@ function showView(name, articleId) {
       <div class="section-head"><h2 class="section-title">Learn Forex &amp; Trading Free — Beginner Lessons</h2></div>
       <p class="learn-intro">Original, plain-language lessons for beginners: forex trading step by step, what a pip is, gold (XAUUSD) basics, candlestick charts, Indian stock market basics, crypto safety and risk management. No signals, no hype — just the concepts that keep beginners alive long enough to learn.</p>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      ${heroImg("1456513080510-7bf3a84b82f8", "Open books in a library — free trading lessons, illustrative photo")}
+      ${dailyCard()}
       <div class="grid">${LEARN_TOPICS.map((t) => `<article class="card learn-card" data-learn="${esc(t.id)}">
+        ${coverImg(LESSON_IMAGES[t.id] || "1456513080510-7bf3a84b82f8", t.title + " — illustrative photo")}
         <div class="card-body"><span class="cat-tag">${esc(t.tag)}</span>
         <h3 class="card-title">${esc(t.title)}</h3>
         <p class="card-excerpt">${esc(t.excerpt)}</p>
-        <div class="card-foot"><span></span>${shareBar(t.title, learnPath(t))}</div></div></article>`).join("")}</div>
+        <div class="card-foot">${bookmarkBtn("lesson", t.id, t.title, learnPath(t))}${shareBar(t.title, learnPath(t))}</div></div></article>`).join("")}</div>
       ${faqHtml(LEARN_FAQ)}
       ${relatedSections()}
     </section>`;
     $$("#view .learn-card").forEach((c) => c.addEventListener("click", (e) => {
-      if (e.target.closest(".share-wrap")) return;
+      if (e.target.closest(".share-wrap") || e.target.closest(".bookmark-btn")) return;
       const t = LEARN_TOPICS.find((x) => x.id === c.dataset.learn);
       navigate({ level: "learn", id: learnSlug(t) }, learnPath(t));
     }));
@@ -952,7 +1362,10 @@ function showView(name, articleId) {
       <span class="cat-tag">${esc(t.tag)}</span>
       <h2 class="article-title">${esc(t.title)}</h2>
       ${shareBar(t.title, learnPath(t))}
+      ${heroImg(LESSON_IMAGES[t.id] || "1456513080510-7bf3a84b82f8", t.title + " — illustrative photo")}
       ${t.body.map((p) => `<p>${esc(p)}</p>`).join("")}
+      ${LESSON_VIDEO[t.id] && videoById(LESSON_VIDEO[t.id]) ? `<h3 class="section-title">Watch: free video lesson</h3><div class="grid">${videoCard(videoById(LESSON_VIDEO[t.id]))}</div>` : ""}
+      <div class="card-foot">${bookmarkBtn("lesson", t.id, t.title, learnPath(t))}<span class="card-meta">Save this lesson on this device</span></div>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${shareBar(t.title, learnPath(t))}
       ${relatedLearn(t.id)}
@@ -965,7 +1378,9 @@ function showView(name, articleId) {
       <div class="section-head"><h2 class="section-title">Free Trading Courses for Beginners</h2></div>
       <p class="learn-intro">Hand-picked, genuinely free trading courses: learn forex free with BabyPips, crypto with Binance Academy, and Indian stock markets with Zerodha Varsity. Each link goes to the original provider's website where you do the course. No affiliate links.</p>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      ${heroImg("1454165804606-c3d57bc86b40", "People learning together with laptops — free trading courses, illustrative photo")}
       <div class="grid">${COURSES.map((c) => `<article class="card course-card" data-course="${esc(courseSlug(c))}">
+        ${coverImg(COURSE_IMAGES[c.provider] || "1454165804606-c3d57bc86b40", c.name + " free course — illustrative photo")}
         <div class="card-body">
           <span class="cat-tag">${esc(c.topic)}</span> <span class="cat-tag level-tag">${esc(c.level)}</span>
           <h3 class="card-title">${esc(c.name)}</h3>
@@ -973,13 +1388,18 @@ function showView(name, articleId) {
           <p class="card-excerpt">${esc(c.covers)}</p>
           <p class="course-review">${esc(c.review)}</p>
           <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
-          <div class="card-foot"><span></span>${shareBar(`${c.name} — free course by ${c.provider}`, coursePath(c))}</div>
+          <div class="card-foot">${bookmarkBtn("course", courseSlug(c), c.name + " — " + c.provider, coursePath(c))}${shareBar(`${c.name} — free course by ${c.provider}`, coursePath(c))}</div>
         </div></article>`).join("")}</div>
+      <section class="section"><div class="section-head"><h2 class="section-title">Free video courses on YouTube — watch here</h2>
+      <button type="button" class="section-more" data-goto="/videos">All video lessons &rarr;</button></div>
+      <p class="learn-intro">Top free video lessons from established educators — forex, gold in Hindi, candlestick charts, Bitcoin and macro basics. Tap play and watch without leaving ${SITE_NAME}. Videos belong to their channels and play via YouTube's privacy-enhanced player.</p>
+      ${VIDEO_CATS.map((cat) => `<h3 class="section-title">${esc(cat)}</h3><div class="grid">${VIDEOS.filter((v) => v.cat === cat).map(videoCard).join("")}</div>`).join("")}
+      </section>
       ${faqHtml(COURSES_FAQ)}
       ${relatedLearn(null, ["l13", "l14", "l18", "l19"])}
     </section>`;
     $$("#view .course-card").forEach((card) => card.addEventListener("click", (e) => {
-      if (e.target.closest(".share-wrap") || e.target.closest("a")) return;
+      if (e.target.closest(".share-wrap") || e.target.closest("a") || e.target.closest(".bookmark-btn")) return;
       navigate({ level: "course", id: card.dataset.course }, "/courses/" + card.dataset.course);
     }));
     bindShare(view);
@@ -995,9 +1415,12 @@ function showView(name, articleId) {
       <h2 class="article-title">${esc(c.name)}</h2>
       <p class="byline">by <strong>${esc(c.provider)}</strong> · Free course</p>
       ${shareBar(`${c.name} — free course by ${c.provider}`, coursePath(c))}
+      ${heroImg(COURSE_IMAGES[c.provider] || "1454165804606-c3d57bc86b40", c.name + " free course — illustrative photo")}
       <p>${esc(c.covers)}</p>
       <p class="course-review">${esc(c.review)}</p>
       <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
+      ${(COURSE_VIDEOS[c.provider] || []).length ? `<h3 class="section-title">Watch free video lessons first</h3><div class="grid">${COURSE_VIDEOS[c.provider].map((id) => videoCard(videoById(id))).join("")}</div>` : ""}
+      <div class="card-foot">${bookmarkBtn("course", courseSlug(c), c.name + " — " + c.provider, coursePath(c))}<span class="card-meta">Save this course on this device</span></div>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${relatedLearn(null)}
     </article>`;
@@ -1005,6 +1428,64 @@ function showView(name, articleId) {
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
     $$("#view [data-crumb-courses]").forEach((b) => b.addEventListener("click", () => navigate({ level: "view", name: "courses" }, "/courses")));
     bindShare(view);
+  } else if (name === "videos") {
+    setStructuredData({ "@context": "https://schema.org", "@type": "ItemList", name: "Free trading video lessons", itemListElement: VIDEOS.map((v, i) => ({ "@type": "ListItem", position: i + 1, item: { "@type": "VideoObject", name: v.title, description: v.desc, thumbnailUrl: `https://i.ytimg.com/vi/${v.yt}/hqdefault.jpg`, embedUrl: `https://www.youtube-nocookie.com/embed/${v.yt}`, publisher: { "@type": "Organization", name: v.channel } } })) });
+    view.innerHTML = `<section class="section">
+      <div class="section-head"><h2 class="section-title">Free Trading Video Lessons — Watch Here</h2></div>
+      <p class="learn-intro">Hand-picked free video lessons from established educators' official YouTube channels: forex for beginners, gold (XAUUSD) in Hindi, candlestick charts, Bitcoin basics, Indian stock market and macro explainers. Tap play and watch right here — videos play via YouTube's privacy-enhanced player and belong to their channels.</p>
+      <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      ${shareBar("Free trading video lessons — forex, gold, crypto", "/videos")}
+      ${VIDEO_CATS.map((cat) => `<h3 class="section-title">${esc(cat)}</h3><div class="grid">${VIDEOS.filter((v) => v.cat === cat).map(videoCard).join("")}</div>`).join("")}
+      <p class="learn-intro">Prefer reading? Start with our ${routeLink("/learn", "free beginner lessons")} and ${routeLink("/courses", "hand-picked free courses")}. Save any video with the Save button and find it under ${routeLink("/saved", "Saved")}.</p>
+      ${relatedSections()}
+    </section>`;
+  } else if (name === "tools") {
+    view.innerHTML = `<section class="section">
+      <div class="section-head"><h2 class="section-title">Free Trading Calculators — Risk, Lot Size &amp; Pip Value</h2></div>
+      <p class="learn-intro">Education tools with the formulas shown. They do the arithmetic; they do not tell you what to trade. Practise on demo and check your broker's contract specifications.</p>
+      ${countdownHtml()}
+      ${sessionStrip()}
+      <div class="grid">
+        <article class="card tool-card"><div class="card-body">
+          <h3 class="card-title">Position size calculator</h3>
+          <p class="card-excerpt">How big can the trade be if you risk a fixed % of your account?</p>
+          <label class="tool-label">Account size <input id="riskAccount" type="number" inputmode="decimal" min="0" value="10000"></label>
+          <label class="tool-label">Risk per trade (%) <input id="riskPct" type="number" inputmode="decimal" min="0" step="0.1" value="1"></label>
+          <label class="tool-label">Instrument <select id="riskInst"><option value="forex">Forex pair (100,000 units/lot)</option><option value="gold">Gold XAUUSD (100 oz/lot)</option></select></label>
+          <label class="tool-label">Entry price <input id="riskEntry" type="number" inputmode="decimal" step="any" value="1.0850"></label>
+          <label class="tool-label">Stop-loss price <input id="riskStop" type="number" inputmode="decimal" step="any" value="1.0800"></label>
+          <p class="tool-out" id="riskOut" role="status"></p>
+        </div></article>
+        <article class="card tool-card"><div class="card-body">
+          <h3 class="card-title">Pip value calculator</h3>
+          <p class="card-excerpt">What is one pip (or a $1 gold move) worth at your lot size?</p>
+          <label class="tool-label">Lot size <select id="pipLot"><option value="0.01">0.01 (micro)</option><option value="0.1">0.1 (mini)</option><option value="0.5">0.5</option><option value="1" selected>1 (standard)</option></select></label>
+          <p class="tool-out" id="pipOut" role="status"></p>
+          <p class="card-excerpt">Quick memory: 0.01 lot ≈ $0.10/pip, 0.1 ≈ $1/pip, 1 lot ≈ $10/pip on USD-quoted majors. Gold: 0.01 lot moves ≈ $1 per $1 price move.</p>
+        </div></article>
+      </div>
+      ${dailyCard()}
+      <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      ${relatedLearn(null, ["l2", "l14", "l1", "l16"])}
+    </section>`;
+    bindTools(view);
+  } else if (name === "saved") {
+    const list = loadSaved();
+    view.innerHTML = `<section class="section">
+      <div class="section-head"><h2 class="section-title">Your Saved Lessons, Courses &amp; Videos</h2></div>
+      <p class="learn-intro">Saved on this device only — no account, nothing leaves your browser. Tap Save on any lesson, course or video to add it here.</p>
+      ${list.length ? `<ul class="saved-list">${list.map((s) => `<li><span class="cat-tag">${esc(s.type)}</span> <a href="${esc(s.path)}" data-route="${esc(s.path)}">${esc(s.title)}</a> ${bookmarkBtn(s.type, s.id, s.title, s.path)}</li>`).join("")}</ul>`
+        : `<p class="empty">Nothing saved yet. Start with ${routeLink("/learn", "free lessons")}, ${routeLink("/videos", "video lessons")} or ${routeLink("/courses", "free courses")} and tap Save.</p>`}
+      ${dailyCard()}
+    </section>`;
+  } else if (name === "credits") {
+    view.innerHTML = `<section class="section about">
+      <h2 class="section-title">Photo &amp; Video Credits</h2>
+      <p><strong>News photos.</strong> Where a story shows a publisher's photo, it comes from that publisher's own public RSS feed, is credited on the story page (for example "Photo: CNBC (via its news feed)"), and remains the publisher's property. We do not copy or hotlink publisher photos beyond what their feeds provide.</p>
+      <p><strong>Illustrative photos.</strong> Section banners, lesson and course covers, and stories whose feed provides no image use real stock photography from <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a> under the <a href="https://unsplash.com/license" target="_blank" rel="noopener noreferrer">Unsplash License</a> (free to use; attribution appreciated, given here and on story pages). These are illustrative images matched to the topic — they are not photos of the specific event in a headline, and no AI-generated imagery is used.</p>
+      <p><strong>Videos.</strong> Video lessons belong to their YouTube channels (credited on every card) and play through YouTube's privacy-enhanced embed only after you tap play. Nothing is downloaded or rehosted here.</p>
+      <p><strong>Rights holders.</strong> If you own a feed, photo or video shown here and want it removed, please use the ${routeLink("/contact", "Contact")} page.</p>
+    </section>`;
   } else if (name === "notfound") {
     setMeta(`Page not found — ${SITE_NAME}`, HOME_META[1], location.pathname);
     const latest = currentArticles().slice(0, 6);
@@ -1027,6 +1508,7 @@ function showView(name, articleId) {
       <p><strong>What this site is.</strong> ${SITE_NAME} is an independent news and education website run by Ashiqur. It shows headlines and short summaries from public news feeds (including ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk and Cointelegraph), each credited to its publisher and linking to the original story, plus original educational articles and links to free courses on providers' own websites.</p>
       <p><strong>Information we collect.</strong> You can read everything here without an account. We do not ask for your name, email or payment details. Like most websites, our hosting provider may process basic technical logs (such as IP address, browser type and pages visited) for security and reliability.</p>
       <p><strong>Cookies, analytics and ads.</strong> This site may use cookies or similar technologies for basic functionality, anonymous traffic measurement, and — if advertising is enabled in future — to show and measure ads, including personalised ads where permitted. Third-party ad and analytics providers may set their own cookies under their own privacy policies. You can block or delete cookies in your browser settings; the site will still work.</p>
+      <p><strong>Videos and saved items.</strong> Video lessons are embedded from YouTube using its privacy-enhanced player and load only when you tap play; YouTube/Google's privacy policy then applies. Your saved lessons, quiz streak and bookmark-prompt choice are stored only in your own browser (local storage) and are never sent to us.</p>
       <p><strong>External links.</strong> News stories and courses live on other websites. Once you follow a link, that site's privacy policy applies, not ours.</p>
       <p><strong>Children.</strong> This site is about financial markets and is not directed at children.</p>
       <p><strong>Changes.</strong> If this policy changes, the updated version will be published on this page.</p>
@@ -1037,7 +1519,7 @@ function showView(name, articleId) {
       <p>By using ${SITE_NAME} you agree to these terms. Content here is provided for general information and education only.</p>
       <p><strong>News content.</strong> Headlines, summaries and images shown in the news sections come from third-party publishers' public feeds, are credited to them, and remain their property. Full stories are read on the publisher's website via the source link. If you are a rights holder and want a feed removed, contact us via the Contact page.</p>
       <p><strong>Education content.</strong> Our Learn articles are original educational material. They are not financial advice, investment recommendations, or buy/sell signals, and they do not promise any profit.</p>
-      <p><strong>Free courses.</strong> Course listings link to external providers. We do not run those courses, charge for them, or guarantee their content, availability or pricing — always check the provider's own page.</p>
+      <p><strong>Free courses and videos.</strong> Course listings link to external providers and video lessons are embedded from their creators' YouTube channels. We do not run those courses or videos, charge for them, or guarantee their content, availability or pricing — always check the provider's own page. See Photo &amp; Video Credits for image sources.</p>
       <p><strong>Fair use of this site.</strong> Do not scrape, overload, or misuse the site or its news API, and do not present our educational content as your own.</p>
       <p><strong>No warranty.</strong> News can be delayed, incomplete or wrong. Verify anything important at the original source before acting on it. We are not liable for losses arising from use of this site.</p>
     </section>`;
@@ -1075,8 +1557,12 @@ function showView(name, articleId) {
     });
   }
   bindShare(view);
+  bindVideos(view);
+  bindBookmarks(view);
+  bindDaily(view);
+  startTicker();
   $$("#view .card[data-id]").forEach((c) => c.addEventListener("click", (e) => {
-    if (e.target.closest(".share-wrap")) return;
+    if (e.target.closest(".share-wrap") || e.target.closest(".bookmark-btn")) return;
     const a = findArticle(c.dataset.id);
     if (a) navigate({ level: "article", id: articleSlug(a) }, articlePath(a));
   }));
@@ -1125,7 +1611,7 @@ function initInstallHint() {
 
 function initBlog() {
   renderChips();
-  const NAV_URLS = { home: "/", today: "/today", calendar: "/calendar", articles: "/news", learn: "/learn", courses: "/courses", about: "/about", social: "/social" };
+  const NAV_URLS = { home: "/", today: "/today", calendar: "/calendar", articles: "/news", learn: "/learn", courses: "/courses", videos: "/videos", tools: "/tools", about: "/about", social: "/social" };
   $$(".nav-btn").forEach((b) => b.addEventListener("click", () => {
     const name = b.dataset.nav;
     if (name === "home") { activeCategory = "All"; searchQuery = ""; $("#siteSearch").value = ""; renderChips(); navigate({ level: "home" }, "/"); }

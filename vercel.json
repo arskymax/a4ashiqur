@@ -89,6 +89,22 @@
       "destination": "/api/page?route=/social"
     },
     {
+      "source": "/videos",
+      "destination": "/api/page?route=/videos"
+    },
+    {
+      "source": "/tools",
+      "destination": "/api/page?route=/tools"
+    },
+    {
+      "source": "/saved",
+      "destination": "/api/page?route=/saved"
+    },
+    {
+      "source": "/credits",
+      "destination": "/api/page?route=/credits"
+    },
+    {
       "source": "/:path*",
       "destination": "/api/page?route=/:path*"
     }

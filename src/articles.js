@@ -1,5 +1,6 @@
 // a4ashiqur — demo news articles (general world & finance news).
-// Photos are topic-matching Unsplash images with a picsum fallback.
+// Photos are topic-matching real Unsplash stock images (illustrative,
+// credited on the story page — see /credits).
 window.ARTICLES = [
   {
     id: "a1",

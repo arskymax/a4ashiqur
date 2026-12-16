@@ -47,6 +47,20 @@ preview card, so shared links open the exact story.
   links to the original providers: BabyPips School of Pipsology,
   IG Academy, Binance Academy, Zerodha Varsity, Investopedia,
   TradingView Education, StockCharts ChartSchool and Khan Academy.
+- [Video lessons](https://a4ashiqur.vercel.app/videos) — 13 hand-picked
+  free YouTube lessons from established educators (Rayner Teo, Binance
+  Academy, Khan Academy, Zerodha Varsity, gold in Hindi and more),
+  playable on the site via YouTube's privacy-enhanced embed.
+- [Trading calculators](https://a4ashiqur.vercel.app/tools) — free
+  position-size and pip-value calculators with formulas shown, plus a
+  market-session clock (IST), next-big-event countdown, and a trading
+  word + quiz of the day. Save lessons/videos on your device and find
+  them under Saved — no account needed.
+
+Photos: publisher photos come from their own RSS feeds and are
+credited per story; illustrative photos are real Unsplash stock under
+the Unsplash License. See
+[Photo & Video Credits](https://a4ashiqur.vercel.app/credits).
 
 **Education only — not financial advice.** Trading forex, gold, crypto
 and stocks is risky and most retail traders lose money. Nothing here is

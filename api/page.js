@@ -34,6 +34,10 @@ export const PAGE_META = {
   "/contact": ["Contact — a4ashiqur", "Contact a4ashiqur for corrections, rights-holder requests and feedback."],
   "/disclaimer": ["Risk & Education Disclaimer — a4ashiqur", "Trading forex, gold, crypto and stocks is risky. a4ashiqur content is education only, not financial advice."],
   "/social": ["Share a4ashiqur", "Share a4ashiqur daily forex, gold, crypto news and free trading lessons with your friends."],
+  "/videos": ["Free Trading Video Lessons — Forex, Gold, Crypto | a4ashiqur", "Watch free trading video lessons from established educators: forex for beginners, gold (XAUUSD) in Hindi, candlestick charts, Bitcoin basics and macro explainers. Education only."],
+  "/tools": ["Free Trading Calculators — Risk, Lot Size & Pip Value | a4ashiqur", "Free education calculators: position size from account risk and stop-loss, and pip value for forex and gold (XAUUSD). Formulas shown, no advice."],
+  "/credits": ["Photo & Video Credits — a4ashiqur", "Image and video sources for a4ashiqur: publisher RSS photos credited per story, illustrative Unsplash stock, and YouTube video lessons credited to their channels."],
+  "/saved": ["Your Saved Lessons & Videos | a4ashiqur", "Lessons, courses and videos you saved on this device."],
 };
 
 const LEARN_META = {

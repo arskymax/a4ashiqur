@@ -112,5 +112,11 @@ function mockRes() {
   if (res.status !== 200 || !res.body.includes("Economic Calendar")) fail("calendar route meta not injected");
   if (!res.body.includes('"@type":"FAQPage"')) fail("calendar FAQ structured data missing");
   ok("calendar route server meta + FAQ");
+  for (const [route, needle] of [["/videos", "Free Trading Video Lessons"], ["/tools", "Free Trading Calculators"], ["/credits", "Photo &amp; Video Credits"], ["/saved", "Your Saved Lessons"]]) {
+    const r2 = mockRes();
+    await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route } }, r2);
+    if (r2.status !== 200 || !r2.body.includes(needle)) fail(`${route} route meta not injected`);
+  }
+  ok("videos/tools/credits/saved route server meta");
 }
 console.log("[route] ALL CHECKS PASSED");
