@@ -747,3 +747,9 @@ body {
 .crumb-source { color: var(--text); font-weight: 600; }
 .byline { font-size: 14px; color: var(--dim); margin: 8px 0 2px; }
 .byline strong { color: var(--text); }
+
+.related-links { margin: 28px 0 8px; padding: 18px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); }
+.related-links h3 { margin: 0 0 10px; font-size: 17px; }
+.related-links ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.related-links a, .site-intro a, .learn-intro a { color: #8ec5ff; }
+.site-intro { margin-top: 18px; }

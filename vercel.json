@@ -9,80 +9,126 @@
       "destination": "/api/page?category=:category&slug=:slug"
     },
     {
-      "source": "/news/:category",
-      "destination": "/"
-    },
-    {
-      "source": "/news",
-      "destination": "/"
-    },
-    {
-      "source": "/forex",
-      "destination": "/"
-    },
-    {
-      "source": "/gold",
-      "destination": "/"
-    },
-    {
-      "source": "/crypto",
-      "destination": "/"
-    },
-    {
-      "source": "/stock-market",
-      "destination": "/"
-    },
-    {
-      "source": "/finance",
-      "destination": "/"
-    },
-    {
-      "source": "/world",
-      "destination": "/"
-    },
-    {
-      "source": "/business",
-      "destination": "/"
-    },
-    {
       "source": "/learn/:slug",
-      "destination": "/"
-    },
-    {
-      "source": "/learn",
-      "destination": "/"
+      "destination": "/api/page?route=/learn/:slug"
     },
     {
       "source": "/courses/:slug",
-      "destination": "/"
+      "destination": "/api/page?route=/courses/:slug"
+    },
+    {
+      "source": "/news",
+      "destination": "/api/page?route=/news"
+    },
+    {
+      "source": "/forex",
+      "destination": "/api/page?route=/forex"
+    },
+    {
+      "source": "/gold",
+      "destination": "/api/page?route=/gold"
+    },
+    {
+      "source": "/crypto",
+      "destination": "/api/page?route=/crypto"
+    },
+    {
+      "source": "/stock-market",
+      "destination": "/api/page?route=/stock-market"
+    },
+    {
+      "source": "/finance",
+      "destination": "/api/page?route=/finance"
+    },
+    {
+      "source": "/world",
+      "destination": "/api/page?route=/world"
+    },
+    {
+      "source": "/business",
+      "destination": "/api/page?route=/business"
+    },
+    {
+      "source": "/learn",
+      "destination": "/api/page?route=/learn"
     },
     {
       "source": "/courses",
-      "destination": "/"
+      "destination": "/api/page?route=/courses"
     },
     {
       "source": "/about",
-      "destination": "/"
+      "destination": "/api/page?route=/about"
     },
     {
       "source": "/privacy",
-      "destination": "/"
+      "destination": "/api/page?route=/privacy"
     },
     {
       "source": "/terms",
-      "destination": "/"
+      "destination": "/api/page?route=/terms"
     },
     {
       "source": "/contact",
-      "destination": "/"
+      "destination": "/api/page?route=/contact"
     },
     {
       "source": "/disclaimer",
-      "destination": "/"
+      "destination": "/api/page?route=/disclaimer"
     },
     {
       "source": "/social",
-      "destination": "/"
+      "destination": "/api/page?route=/social"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/api/page?route=/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
+    },
+    {
+      "source": "/(app.js|styles.css|articles.js|crypto.js|cloud.js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(og-image.png|logo.svg|favicon.svg)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(sitemap.xml|robots.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
     }
   ]
 }

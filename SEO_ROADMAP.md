@@ -1,51 +1,103 @@
 # a4ashiqur — SEO Roadmap
 
-Goal: when someone searches "a4ashiqur", the Vercel site
-(https://a4ashiqur.vercel.app) and/or the GitHub repo
-(https://github.com/arskymax/a4ashiqur) come up first, with a link that
-opens the site. The name was chosen on 2026-12-16 because it is unique
-(exact search had no competing results) and builds Ashiqur's own name
-as the site grows.
+Goal: when someone searches **"a4ashiqur"**, the site
+(https://a4ashiqur.vercel.app) and the GitHub repo
+(https://github.com/arskymax/a4ashiqur) come up first. The name was
+chosen on 2026-12-16 because it is unique (exact search had no
+competing brand) and builds Ashiqur's own name as the site grows.
+Competitive terms ("forex news", "gold news today") are a longer game
+of content, freshness and backlinks.
+
+## Current state (checked 2026-12-16)
+
+- Web search for `a4ashiqur`: the site and repo do **not** appear yet;
+  the only exact-name result is an old Instagram-related Socialveins
+  page. `site:a4ashiqur.vercel.app` returns no results — Google has
+  not indexed the site yet. This is normal for a brand-new site;
+  indexing typically takes days to weeks after Search Console setup.
+- GitHub repo is **public**, renamed to `arskymax/a4ashiqur`, with a
+  description and topics already set. Homepage URL still needs adding
+  in the repo About settings (see below).
 
 ## Done
 
-- **Renamed to a4ashiqur everywhere** (2026-12-16): site header/footer
-  logo and wordmark, page title, meta description, canonical, Open
-  Graph + Twitter cards (with a branded `og-image.png`), JSON-LD
-  `WebSite` schema with author, favicon, `robots.txt`, `sitemap.xml`,
-  README and this roadmap.
-- **Brand assets** in `brand/`: A4 monogram logo (SVG + PNG), wide
-  logo, and the 1200×630 social image.
+- **Brand everywhere**: header/footer logo and wordmark, titles, meta,
+  canonical, Open Graph + Twitter cards (branded `og-image.png`),
+  favicon, README, package metadata.
+- **Live daily news** from public RSS (ForexLive, FXStreet, CNBC,
+  MarketWatch, BBC, CoinDesk, Cointelegraph) with source attribution
+  and links to original stories; sections for Forex, Gold, Crypto,
+  Stock Market, Finance, World, Business.
+- **Addressable URLs** like a real news site: `/news/<category>/<slug>`,
+  `/learn/<slug>`, `/courses/<slug>`, section and policy routes, with
+  share buttons and social preview cards.
+- **Server-injected meta per route** (`api/page.js`): title,
+  description, canonical, OG/Twitter and structured data for sections,
+  lessons (`Article`), courses (`Course`) and news breadcrumbs.
+  Aggregated headlines are deliberately **not** marked up as our own
+  `NewsArticle` authorship. Unknown routes return a real 404.
+- **Structured data**: `WebSite` (+ `SearchAction` for `/?q=`),
+  `Person` (Ashiqur), `Organization`, `Article`, `Course`,
+  `BreadcrumbList`.
+- **Sitemap** with 37 URLs (sections, 12 original lessons, 8 course
+  pages, policy pages). Ephemeral news URLs are discovered via
+  internal links; a Google News sitemap only makes sense with a
+  Google News publication, so none is faked.
+- **Original content**: 12 plain-language trading lessons and 8
+  honest free-course reviews — the part Google and AdSense value most.
+- **Technical basics**: `robots.txt`, semantic headings, image alt
+  text + dimensions + lazy loading, internal linking between
+  sections/lessons/courses, cache + security headers, mobile-first
+  layout, noscript fallback with section links.
+- **Policy pages**: Privacy, Terms, Disclaimer, Contact, About;
+  collapsed ad-ready slots (no ads until traffic + approval).
 
-## Pending — needs the user
+## Pending — needs the site owner
 
-- **Repo description + topics** (if the GitHub connector cannot set
-  them): on https://github.com/arskymax/a4ashiqur click the gear next
-  to "About" and set description to "a4ashiqur — daily news, forex,
-  finance and research." and add topics: `a4ashiqur`, `news`, `forex`,
-  `finance`, `research`, `blog`.
-- **Google Search Console**: add the property `a4ashiqur.vercel.app`,
-  verify ownership, submit `https://a4ashiqur.vercel.app/sitemap.xml`
-  and request indexing of the homepage:
-  1. Go to https://search.google.com/search-console and sign in.
-  2. "Add property" → URL prefix → `https://a4ashiqur.vercel.app`.
-  3. Verify ownership (HTML file in `src/`, redeploy, then "Verify").
-  4. "Sitemaps" → submit `https://a4ashiqur.vercel.app/sitemap.xml`.
-  5. "URL inspection" on the homepage → "Request indexing".
+1. **GitHub repo About settings** (the connector has no
+   update-repository tool): on https://github.com/arskymax/a4ashiqur
+   click the gear next to "About" and set:
+   - Description: `a4ashiqur — daily forex, gold, crypto and finance news, free trading lessons and hand-picked free courses`
+   - Website: `https://a4ashiqur.vercel.app`
+   - Topics: `a4ashiqur`, `forex`, `forex-news`, `gold`, `xauusd`,
+     `crypto`, `trading`, `finance`, `stock-market`, `news`,
+     `trading-education`, `free-courses`
+2. **Google Search Console** (needs Ashiqur's Google sign-in):
+   add URL-prefix property `https://a4ashiqur.vercel.app`, verify by
+   HTML tag (the tag goes in `src/index.html`, redeploy, then
+   "Verify"), submit `https://a4ashiqur.vercel.app/sitemap.xml`, and
+   request indexing for the homepage and key sections
+   (`/forex`, `/gold`, `/crypto`, `/learn`, `/courses`).
+3. **Bing Webmaster Tools**: import the site from Search Console once
+   verified (one-click import), submit the same sitemap.
+4. **Old Vercel domain**: remove `oxomic.vercel.app` in Vercel →
+   project a4ashiqur → Settings → Domains, so only the new brand URL
+   serves the site (avoids duplicate-content confusion).
 
-## Honest limits — no #1 Google guarantee
+## Realistic ranking plan (no guarantees)
 
-- A unique name makes exact-search ranking much easier, but Google
-  indexing/ranking still take days to weeks and depend on fresh
-  content and backlinks. Nothing here can force a #1 ranking.
-- Article pages render inside the single-page app and have no separate
-  URLs, so the sitemap lists only the homepage. Individual article
-  indexing needs real article routes first.
-- Daily fresh news (planned API) will help freshness; use headlines,
-  short summaries and source links rather than copied full articles.
+- **Exact name first**: "a4ashiqur" has no competing brand, so once
+  indexed, ranking #1 for the exact name is the realistic first win.
+  Search Console + sitemap + a few shares/backlinks speed this up.
+- **Content cadence**: keep adding original Learn lessons (beginner
+  searches: "what is a pip", "gold trading for beginners", "economic
+  calendar explained") — original pages rank and earn AdSense
+  approval; aggregated headlines alone do neither reliably.
+- **Shares and backlinks**: share every lesson/course/story link on
+  WhatsApp/Telegram/X; link the site from social profiles; the GitHub
+  repo README already links every section.
+- **Custom domain later**: a short `.com`/`.in` domain improves trust,
+  memorability and AdSense approval odds versus a `vercel.app`
+  subdomain. Buy only when traffic justifies it; redirect the old URL.
+- **Monetization**: grow traffic + original content first, then apply
+  for AdSense (account, identity and payment setup must be Ashiqur's),
+  activate the reserved ad slots and add `ads.txt`.
 
-## Keep in mind
+## Honest limits
 
-- Any future edit needs a manual redeploy if the Vercel project is not
-  git-linked: `npm run build` locally to check, then deploy to
-  production.
+- Nobody can guarantee a #1 Google ranking. Indexing and ranking take
+  days to weeks and depend on Google's crawl, content quality,
+  freshness and backlinks.
+- The site is a JavaScript app with server-injected meta; full
+  server-side rendering of article bodies would help crawlers further
+  and is the next technical step if traffic grows.

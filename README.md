@@ -1,41 +1,81 @@
-# a4ashiqur
+# a4ashiqur — Forex, Gold, Crypto News & Free Trading Lessons
 
-**a4ashiqur** is an independent news and research site by Ashiqur —
-daily news, forex, finance, markets, crypto, business and world stories
-in one place.
+**a4ashiqur** is an independent trading news and education website by
+Ashiqur: daily **forex news, gold (XAUUSD) news, crypto news, stock
+market and finance headlines**, plus **free plain-language trading
+lessons** and **hand-picked free trading courses** with honest reviews.
 
-Read it live: **https://a4ashiqur.vercel.app**
+🌐 **Live site: https://a4ashiqur.vercel.app**
 
 ![a4ashiqur logo](brand/a4ashiqur-logo-wide.svg)
 
-## What it is
+## Read the news
 
-A fast, mobile-first news site with:
+- [Latest news](https://a4ashiqur.vercel.app/news) — everything, newest first
+- [Forex news](https://a4ashiqur.vercel.app/forex) — currency pairs, central banks, dollar moves
+- [Gold news](https://a4ashiqur.vercel.app/gold) — XAUUSD, rates and safe-haven demand
+- [Crypto news](https://a4ashiqur.vercel.app/crypto) — Bitcoin, Ethereum, regulation
+- [Stock market](https://a4ashiqur.vercel.app/stock-market) ·
+  [Finance](https://a4ashiqur.vercel.app/finance) ·
+  [World](https://a4ashiqur.vercel.app/world) ·
+  [Business](https://a4ashiqur.vercel.app/business)
 
-- Live headlines refreshed through the day from public RSS feeds (ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk, Cointelegraph) — headline, short summary, source and a link to the full report at the publisher
-- Professional news front: top story, latest-news stream, and Forex / Gold / Stock Market / Finance / Crypto / World / Business sections
-- Search across live stories, plus category filters (All, Forex, Gold, Stock Market, Finance, Crypto, World, Business)
-- Built-in stories as an automatic fallback if the news feeds are unreachable
-- Clean article pages that always open from the top, with smooth scrolling
-- Learn section: original tips & tricks lessons (basics, risk management, psychology, chart reading, gold, crypto, glossary) with a clear risk disclaimer — education only, no signals
-- Free Courses section: curated genuinely-free courses (BabyPips, IG Academy, Binance Academy, Zerodha Varsity and more) linking to the original providers, no affiliate links
-- Privacy Policy, Terms, Contact and Disclaimer pages, and reserved ad slots (collapsed until an ad network is connected)
-- Addressable URLs like a real news site: stories at `/news/<category>/<slug>`,
-  lessons at `/learn/<slug>`, courses at `/courses/<slug>`, sections at
-  `/forex`, `/gold`, `/crypto` etc. — shared links open the exact story,
-  with a proper social preview card (headline, summary, image)
-- Share buttons on every story, lesson and course (native share sheet on
-  mobile; WhatsApp / Telegram / X / Facebook / copy-link fallback)
-- A dark, app-like layout on mobile and a clean layout on desktop
-- Brand assets in [`brand/`](brand/) — logo (SVG + PNG), wide logo and social image
+Headlines refresh through the day from public RSS feeds (ForexLive,
+FXStreet, CNBC, MarketWatch, BBC News, CoinDesk, Cointelegraph). Every
+story shows a headline, a short summary, its **source credited by
+name**, and a link to the full report on the publisher's website —
+no copied full articles. Every story has its own clean URL
+(`/news/<category>/<slug>`) and a share button with a proper social
+preview card, so shared links open the exact story.
 
-Stories are general news summaries for reading, not financial advice.
+## Learn trading — free
+
+- [Learn: tips, tricks & basics](https://a4ashiqur.vercel.app/learn) —
+  original lessons on forex pairs/pips/lots, the 1% risk rule, support
+  and resistance, candlesticks, trading psychology, gold (XAU/USD),
+  crypto safety, reading forex news, the economic calendar
+  (CPI, NFP, rate decisions), demo-to-live progression, and a glossary
+  of spread, leverage, margin, swap and slippage.
+- [Free courses](https://a4ashiqur.vercel.app/courses) — genuinely free
+  courses with honest strengths/limits reviews and plain (non-affiliate)
+  links to the original providers: BabyPips School of Pipsology,
+  IG Academy, Binance Academy, Zerodha Varsity, Investopedia,
+  TradingView Education, StockCharts ChartSchool and Khan Academy.
+
+**Education only — not financial advice.** Trading forex, gold, crypto
+and stocks is risky and most retail traders lose money. Nothing here is
+a buy/sell signal or a promise of profit. Practise on a demo account
+first and never trade money you cannot afford to lose. See the
+[Risk & Education Disclaimer](https://a4ashiqur.vercel.app/disclaimer).
+
+## Features
+
+- Live news aggregation via a Vercel serverless function (`api/news.js`):
+  fixed source list, per-feed timeouts, dedupe, newest-first, CDN
+  caching, graceful fallback to built-in stories if feeds are down
+- Server-injected SEO/social meta per route (`api/page.js`): title,
+  description, canonical, Open Graph/Twitter cards and structured data
+  for sections, lessons and courses; real 404s for unknown routes
+- `sitemap.xml` (37 URLs: sections, lessons, courses, policy pages),
+  `robots.txt`, JSON-LD `WebSite`/`Person`/`Organization`/`Article`/
+  `Course`/`BreadcrumbList`, semantic headings, image alt text,
+  internal linking, mobile-first liquid-glass dark design
+- Privacy Policy, Terms, Contact and Disclaimer pages; reserved,
+  collapsed ad slots ready for a future ad network (no ads yet)
+- Brand assets in [`brand/`](brand/) — logo (SVG + PNG), wide logo and
+  the 1200×630 social image
+
+## Tech
+
+Vanilla HTML/CSS/JavaScript (no framework), Node build script
+(`build.mjs` copies `src/` to `dist/`), Vercel hosting with serverless
+functions in `api/`, public RSS feeds for news. Fast, static-first,
+and readable without an account, sign-up or paywall.
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env   # fill in the values for your environment
 npm run build
 npx serve dist   # or any static file server pointed at dist/
 ```
@@ -44,25 +84,30 @@ npx serve dist   # or any static file server pointed at dist/
 
 1. Import this repository into Vercel (Framework Preset: **Other**).
 2. Build Command: `npm run build` — Output Directory: `dist`
-   (already set in `vercel.json`).
-3. Add the environment variables from `.env.example`, then deploy.
-4. The project name on Vercel is `a4ashiqur`, giving the live URL
-   `https://a4ashiqur.vercel.app` — the URL the Social share buttons link to.
-
-## Notes
-
-- Never commit `.env` files or the `dist/` folder (both are gitignored).
-- The built site is static: `build.mjs` copies `src/` to `dist/` and injects
-  the environment values at build time, so changing any of them needs a
-  redeploy.
+   (already set in `vercel.json`, together with route rewrites and
+   cache/security headers).
+3. Add any environment variables from `.env.example`, then deploy.
+4. The live URL is **https://a4ashiqur.vercel.app**.
 
 ## Tests
 
 ```bash
-npm test
+npm test                          # smoke: rendering, routing, sharing, app flow
+node scripts/news-test.mjs        # feed parsing, dedupe, dead-source handling (--live for real feeds)
+node scripts/route-test.mjs       # server meta injection, OG cards, 404 handling
+node scripts/cloud-mock-test.mjs  # cloud sync against a mock backend
 ```
 
-Tests: `npm test` (smoke — live-news rendering with a mocked API, vault
-flow, back-button stack), `node scripts/news-test.mjs` (feed parsing,
-dedupe, dead-source handling; add `--live` to check the real feeds) and
-`node scripts/cloud-mock-test.mjs` (cloud sync against a mock backend).
+## SEO
+
+See [`SEO_ROADMAP.md`](SEO_ROADMAP.md) for what is done, what still
+needs the site owner (Search Console, repo About settings), and the
+honest ranking plan. No one can guarantee a #1 Google ranking; the
+strategy is a unique brand name, fresh daily news, original lessons,
+clean technical SEO and shares/backlinks over time.
+
+## Notes
+
+- Never commit `.env` files or the `dist/` folder (both are gitignored).
+- News headlines, summaries and images belong to their publishers and
+  link back to the original stories.

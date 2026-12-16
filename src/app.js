@@ -161,20 +161,36 @@ function findArticle(slugOrId) {
   const all = [...(liveNews || []), ...window.ARTICLES];
   return all.find((a) => a.id === slugOrId || articleSlug(a) === slugOrId) || null;
 }
-function setMeta(title, description, path, image) {
+function setMeta(title, description, path, image, type = "website") {
   document.title = title;
   const desc = String(description || "").slice(0, 300);
   const set = (sel, attr, val) => { const el = document.querySelector(sel); if (el && val) el.setAttribute(attr, val); };
   set('meta[name="description"]', "content", desc);
   set('link[rel="canonical"]', "href", SITE_URL + path);
+  set('meta[property="og:type"]', "content", type);
   set('meta[property="og:title"]', "content", title);
   set('meta[property="og:description"]', "content", desc);
   set('meta[property="og:url"]', "content", SITE_URL + path);
-  if (image) { set('meta[property="og:image"]', "content", image); set('meta[name="twitter:image"]', "content", image); }
+  set('meta[property="og:image"]', "content", image || `${SITE_URL}/og-image.png`);
+  set('meta[name="twitter:image"]', "content", image || `${SITE_URL}/og-image.png`);
   set('meta[name="twitter:title"]', "content", title);
   set('meta[name="twitter:description"]', "content", desc);
 }
-const HOME_META = ["a4ashiqur — Daily News, Forex, Gold, Finance & Research", "a4ashiqur — daily news, forex, gold, finance and research by Ashiqur."];
+function setStructuredData(data) {
+  let el = document.querySelector("#routeLd");
+  if (!el) {
+    el = document.createElement("script");
+    el.id = "routeLd";
+    el.type = "application/ld+json";
+    document.head.appendChild(el);
+  }
+  el.textContent = data ? JSON.stringify(data) : "";
+}
+const breadcrumbLd = (items) => ({
+  "@context": "https://schema.org", "@type": "BreadcrumbList",
+  itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_URL + path })),
+});
+const HOME_META = ["a4ashiqur — Forex, Gold, Crypto News & Free Trading Lessons", "Daily forex, gold (XAUUSD), crypto, stock market and finance news, plus free plain-language trading lessons and hand-picked free courses on a4ashiqur by Ashiqur."];
 
 function shareBar(title, path) {
   const url = SITE_URL + path;
@@ -340,7 +356,7 @@ function renderChips() {
 
 function articleCard(a) {
   return `<article class="card" data-id="${esc(a.id)}">
-    <img class="card-img" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
+    <img class="card-img" src="${esc(a.image)}" alt="${esc(a.title)}" width="900" height="500" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
     <div class="card-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="card-title">${esc(a.title)}</h3>
@@ -356,7 +372,7 @@ const adSlot = (id) => `<div class="ad-slot" data-ad-slot="${id}" aria-hidden="t
 
 function streamRow(a) {
   return `<article class="stream-row card" data-id="${esc(a.id)}">
-    <img class="stream-img" src="${esc(a.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/300/200'">
+    <img class="stream-img" src="${esc(a.image)}" alt="${esc(a.title)}" width="300" height="200" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/300/200'">
     <div class="stream-body">
       <span class="cat-tag">${esc(a.category)}</span>
       <h3 class="stream-title">${esc(a.title)}</h3>
@@ -450,6 +466,27 @@ const LEARN_TOPICS = [
       "Margin is the deposit locked to keep a leveraged trade open; if losses eat too much of it, the broker closes your trades (a margin call / stop-out). Swap is the overnight financing charge or credit for holding a position past the daily rollover.",
       "Slippage is getting a worse price than requested, common in fast news moves. None of these are hidden traps — they are the normal costs of trading, and your plan must survive them."
     ] },
+  { id: "l10", tag: "Forex news", title: "How to read forex news without getting trapped",
+    excerpt: "Headlines move markets for minutes; context decides the day. A beginner routine for using news safely.",
+    body: [
+      "Forex news is useful for knowing what might move price, not for chasing every headline. Before a major release, note the event, the expected number, the previous number, and which currency it affects. The surprise — actual versus expected — usually matters more than whether the number sounds good or bad.",
+      "Wait for the first spike to settle. Spreads often widen around releases, stops can slip, and price may reverse once traders read the details. Many beginners do better observing the reaction on demo than trying to be first.",
+      "After the event, write down what happened: the forecast, the result, the first move and where price was an hour later. Over time you will learn which releases truly matter for the pair or gold market you follow."
+    ] },
+  { id: "l11", tag: "Economic calendar", title: "Economic calendar for beginners: CPI, NFP and rate decisions",
+    excerpt: "The three release types that move forex and gold most, and how to plan around them instead of being surprised.",
+    body: [
+      "An economic calendar lists scheduled data releases by time and expected impact. For forex and gold, the big ones are usually inflation data such as CPI, jobs data such as US non-farm payrolls (NFP), and central-bank interest-rate decisions with their press conferences.",
+      "Inflation and jobs numbers change expectations about future interest rates. Higher-than-expected inflation can push rate expectations up, often supporting the currency and pressuring gold, but positioning and revisions can produce the opposite first move.",
+      "Beginner routine: check the calendar before your session, mark high-impact events in your time zone, reduce size or stay out around them, and never hold an oversized leveraged position through a release just to see what happens."
+    ] },
+  { id: "l12", tag: "Practice", title: "From demo to live: a safer first 90 days",
+    excerpt: "A simple progression — one market, one plan, a journal, tiny size — for moving from practice to real money.",
+    body: [
+      "Days 1–30: pick one market, such as EUR/USD or gold, and one simple setup. Trade it only on demo, risk the same small percentage each time, and journal every trade with a screenshot and one sentence on why you entered.",
+      "Days 31–60: review the journal weekly. Remove the setup variations that lose, keep the rules you actually followed, and measure results over at least a few dozen trades — not over one exciting day. If you cannot follow the plan on demo, real money will not fix it.",
+      "Days 61–90: if the demo record is consistent and you understand your costs, consider the smallest live size your broker allows, with money you can afford to lose. Expect emotions to change; your job is to keep size, stops and journal exactly the same."
+    ] },
 ];
 
 /* ================= Free courses (verified links, plain, no affiliate) ================= */
@@ -489,8 +526,18 @@ const COURSES = [
 ];
 
 
+const routeLink = (path, label) => `<a href="${esc(path)}" data-route="${esc(path)}">${esc(label)}</a>`;
+function relatedLearn(currentId) {
+  const items = LEARN_TOPICS.filter((t) => t.id !== currentId).slice(0, 4);
+  return `<nav class="related-links" aria-label="More free trading lessons"><h3>Keep learning — free</h3><ul>${items.map((t) => `<li>${routeLink(learnPath(t), t.title)}</li>`).join("")}<li>${routeLink("/courses", "Free trading courses with honest reviews")}</li></ul></nav>`;
+}
+function relatedSections() {
+  return `<nav class="related-links" aria-label="News sections"><h3>Market news sections</h3><ul>${HOME_SECTIONS.map((c) => `<li>${routeLink("/" + CATEGORY_SLUGS[c], c + " news")}</li>`).join("")}</ul></nav>`;
+}
+
 function showView(name, articleId) {
   currentView = name;
+  if (!["article", "learn-article", "course-article"].includes(name)) setStructuredData(null);
   if (name !== "article") currentArticleSlug = null;
   if (name === "home") {
     if (activeCategory === "All") setMeta(HOME_META[0], HOME_META[1], "/");
@@ -514,6 +561,8 @@ function showView(name, articleId) {
         <p class="dateline">${esc(today)}${newsState === "live" ? ` · <span class="live-badge">LIVE</span> headlines updated through the day` : ""}</p>
         ${newsState === "loading" ? `<p class="news-status" role="status">Loading the latest forex &amp; finance news…</p>` : ""}
         <section class="hero"><p class="hero-kicker">Top story</p>${articleCard(first)}</section>
+        <section class="section site-intro"><h2 class="section-title">Forex, gold and crypto news — plus free trading education</h2>
+        <p class="learn-intro">a4ashiqur brings daily forex, gold (XAUUSD), crypto, stock market and finance headlines from trusted publishers, with the source credited on every story. New to trading? Start with our ${routeLink("/learn", "free plain-language lessons")} and ${routeLink("/courses", "hand-picked free courses")} — education only, no signals, no hype.</p></section>
         ${adSlot("home-below-hero")}
         <section class="section">
           <div class="section-head"><h2 class="section-title">Latest news</h2></div>
@@ -558,7 +607,8 @@ function showView(name, articleId) {
       }
     } else {
       const path = articlePath(a);
-      setMeta(`${a.title} — ${SITE_NAME}`, a.excerpt || a.title, path, a.image);
+      setMeta(`${a.title} — ${SITE_NAME}`, a.excerpt || a.title, path, a.image, "article");
+      setStructuredData(breadcrumbLd([["Home", "/"], ["News", "/news"], [a.category, "/" + (CATEGORY_SLUGS[a.category] || "finance")], [a.title, path]]));
       const published = a.publishedAt ? new Date(a.publishedAt).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : a.date;
       view.innerHTML = `<article class="article-full">
         <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -572,11 +622,13 @@ function showView(name, articleId) {
         <h2 class="article-title">${esc(a.title)}</h2>
         <p class="byline">${a.source ? `<strong>${esc(a.source)}</strong> · ` : ""}${esc(published)}${a.read && !a.source ? " · " + esc(a.read) : ""}</p>
         ${shareBar(a.title, path)}
-        <img class="article-img" src="${esc(a.image)}" alt="" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
+        <img class="article-img" src="${esc(a.image)}" alt="${esc(a.title)}" width="900" height="500" fetchpriority="high" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://picsum.photos/seed/a4ashiqur-${esc(a.id)}/900/500'">
         ${a.body.map((p) => `<p>${esc(p)}</p>`).join("")}
         ${a.live && a.link ? `<p class="source-line">Source: ${esc(a.source)}</p>
         <a class="read-full" href="${esc(a.link)}" target="_blank" rel="noopener noreferrer">Read full story at ${esc(a.source)} &rarr;</a>` : ""}
         ${shareBar(a.title, path)}
+        ${relatedSections()}
+        ${relatedLearn(null)}
       </article>`;
       $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "home" }, "/"); });
       $$("#view [data-crumb]").forEach((b) => b.addEventListener("click", () => {
@@ -607,7 +659,8 @@ function showView(name, articleId) {
   } else if (name === "learn-article") {
     const t = LEARN_TOPICS.find((x) => x.id === articleId || learnSlug(x) === articleId);
     if (!t) return showView("notfound");
-    setMeta(`${t.title} — Learn | ${SITE_NAME}`, t.excerpt, learnPath(t));
+    setMeta(`${t.title} — Learn | ${SITE_NAME}`, t.excerpt, learnPath(t), "", "article");
+    setStructuredData({ "@context": "https://schema.org", "@type": "Article", headline: t.title, description: t.excerpt, author: { "@type": "Person", name: "Ashiqur" }, publisher: { "@type": "Organization", name: SITE_NAME, logo: { "@type": "ImageObject", url: SITE_URL + "/logo.svg" } }, mainEntityOfPage: SITE_URL + learnPath(t), inLanguage: "en" });
     view.innerHTML = `<article class="article-full">
       <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
       <nav class="breadcrumb" aria-label="Breadcrumb"><button type="button" data-crumb-home>Home</button> <span aria-hidden="true">/</span> <span class="crumb-source">Learn</span></nav>
@@ -617,6 +670,7 @@ function showView(name, articleId) {
       ${t.body.map((p) => `<p>${esc(p)}</p>`).join("")}
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${shareBar(t.title, learnPath(t))}
+      ${relatedLearn(t.id)}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "learn" }, "/learn"); });
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
@@ -646,6 +700,7 @@ function showView(name, articleId) {
     const c = COURSES.find((x) => courseSlug(x) === articleId);
     if (!c) return showView("notfound");
     setMeta(`${c.name} — Free Course by ${c.provider} | ${SITE_NAME}`, c.covers, coursePath(c));
+    setStructuredData({ "@context": "https://schema.org", "@type": "Course", name: c.name, description: c.covers, provider: { "@type": "Organization", name: c.provider, sameAs: c.url }, url: SITE_URL + coursePath(c), isAccessibleForFree: true, inLanguage: "en" });
     view.innerHTML = `<article class="article-full">
       <nav class="breadcrumb" aria-label="Breadcrumb"><button type="button" data-crumb-home>Home</button> <span aria-hidden="true">/</span> <button type="button" data-crumb-courses>Free Courses</button> <span aria-hidden="true">/</span> <span class="crumb-source">${esc(c.provider)}</span></nav>
       <button type="button" class="btn-ghost back-btn" id="backHome">&larr; Back</button>
@@ -657,6 +712,7 @@ function showView(name, articleId) {
       <p class="course-review">${esc(c.review)}</p>
       <a class="read-full" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Start free at ${esc(c.provider)} &rarr;</a>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
+      ${relatedLearn(null)}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "courses" }, "/courses"); });
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
@@ -667,7 +723,7 @@ function showView(name, articleId) {
     const latest = currentArticles().slice(0, 6);
     view.innerHTML = `<section class="section">
       <h2 class="section-title">Page not found</h2>
-      <p class="learn-intro">That page does not exist (or the story has moved). Here is the latest news instead:</p>
+      <p class="learn-intro">That page does not exist (or the story has moved). Try ${routeLink("/forex", "forex news")}, ${routeLink("/gold", "gold news")}, ${routeLink("/learn", "free lessons")} or ${routeLink("/courses", "free courses")} — or read the latest news:</p>
       <div class="stream">${latest.map(streamRow).join("")}</div>
     </section>`;
     bindShare(view);
@@ -737,6 +793,11 @@ function showView(name, articleId) {
     const a = findArticle(c.dataset.id);
     if (a) navigate({ level: "article", id: articleSlug(a) }, articlePath(a));
   }));
+  $$("#view a[data-route]").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    const route = routeFromPath(a.dataset.route);
+    navigate(route.state, a.dataset.route);
+  }));
   window.scrollTo({ top: 0 });
 }
 
@@ -757,6 +818,8 @@ function initBlog() {
   $("#siteSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
   $("#siteSearch").addEventListener("input", runSearch);
   $$(".footer-links [data-page]").forEach((b) => b.addEventListener("click", () => navigate({ level: "view", name: b.dataset.page }, "/" + b.dataset.page)));
+  const q = new URLSearchParams(location.search).get("q");
+  if (q) { searchQuery = q; $("#siteSearch").value = q; }
   // Open at the URL the visitor arrived on (shared/deep link support).
   const route = routeFromPath(location.pathname);
   replaceHistTop(route.state, location.pathname);

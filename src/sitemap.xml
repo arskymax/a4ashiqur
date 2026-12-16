@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/2006/sitemap">
-  <!-- Section and static pages. Individual live-news stories have their own
-       /news/<category>/<slug> URLs but roll off the feed, so they are not listed. -->
+  <!-- Sections, original lessons, course pages and static pages. Individual
+       live-news stories have /news/<category>/<slug> URLs but roll off the
+       feed within days, so they are discovered via internal links instead
+       of a news sitemap (which requires a Google News publication). -->
   <url>
     <loc>https://a4ashiqur.vercel.app/</loc>
     <lastmod>2026-12-16</lastmod>
@@ -60,19 +62,151 @@
     <loc>https://a4ashiqur.vercel.app/learn</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://a4ashiqur.vercel.app/courses</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/forex-in-plain-words-pairs-pips-and-lots</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/the-1-rule-how-traders-survive-losing-streaks</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/support-resistance-and-trend-read-a-chart-in-60-seconds</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/candlesticks-without-the-magic-what-one-candle-really-says</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/revenge-trading-fomo-and-overtrading-the-three-account-killers</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/trading-gold-xau-usd-why-it-moves-and-why-it-bites</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/crypto-trading-basics-volatility-custody-and-scams</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/10-beginner-mistakes-that-cost-real-money</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/glossary-spread-leverage-margin-swap-and-slippage</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/how-to-read-forex-news-without-getting-trapped</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/economic-calendar-for-beginners-cpi-nfp-and-rate-decisions</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/from-demo-to-live-a-safer-first-90-days</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/school-of-pipsology-babypips</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/ig-academy-ig</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/binance-academy-binance</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/zerodha-varsity-zerodha</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/investopedia-dictionary-tutorials-investopedia</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/tradingview-education-ideas-tradingview</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/chartschool-stockcharts</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/courses/khan-academy-economics-finance-khan-academy</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://a4ashiqur.vercel.app/about</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/contact</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/social</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://a4ashiqur.vercel.app/privacy</loc>
@@ -85,12 +219,6 @@
     <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
-  </url>
-  <url>
-    <loc>https://a4ashiqur.vercel.app/contact</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
   </url>
   <url>
     <loc>https://a4ashiqur.vercel.app/disclaimer</loc>

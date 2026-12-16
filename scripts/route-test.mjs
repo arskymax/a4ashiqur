@@ -60,4 +60,34 @@ function mockRes() {
   if (out.includes('content="A "quoted"')) fail("injectMeta did not escape quotes");
   ok("injectMeta escapes attribute values");
 }
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/learn/how-to-read-forex-news-without-getting-trapped" } }, res);
+  if (res.status !== 200) fail(`learn route: expected 200, got ${res.status}`);
+  if (!res.body.includes("How to read forex news without getting trapped — Learn | a4ashiqur")) fail("learn title/meta not injected");
+  if (!res.body.includes('"@type":"Article"')) fail("learn Article structured data missing");
+  if (!res.body.includes('rel="canonical" href="https://a4ashiqur.vercel.app/learn/how-to-read-forex-news-without-getting-trapped"')) fail("learn canonical wrong");
+  ok("learn route server meta + Article structured data");
+}
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/courses/school-of-pipsology-babypips" } }, res);
+  if (res.status !== 200) fail(`course route: expected 200, got ${res.status}`);
+  if (!res.body.includes("School of Pipsology — Free Course by BabyPips")) fail("course title/meta not injected");
+  if (!res.body.includes('"@type":"Course"')) fail("course structured data missing");
+  ok("course route server meta + Course structured data");
+}
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/forex" } }, res);
+  if (res.status !== 200 || !res.body.includes("Forex News Today")) fail("section route meta not injected");
+  ok("section route server meta");
+}
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/no-such-page-xyz" } }, res);
+  if (res.status !== 404) fail(`unknown route: expected 404, got ${res.status}`);
+  if (!res.body.includes("Page not found")) fail("404 title missing");
+  ok("unknown route returns real 404 with shell");
+}
 console.log("[route] ALL CHECKS PASSED");

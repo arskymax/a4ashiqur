@@ -1,5 +1,5 @@
 {
-  "description": "a4ashiqur \u2014 daily news, forex, finance and research.",
+  "description": "a4ashiqur \u2014 daily forex, gold, crypto and finance news, free trading lessons and hand-picked free courses.",
   "devDependencies": {
     "jsdom": "^24.0.0"
   },
@@ -10,5 +10,29 @@
     "test": "node scripts/smoke.mjs"
   },
   "type": "module",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "homepage": "https://a4ashiqur.vercel.app",
+  "keywords": [
+    "a4ashiqur",
+    "forex",
+    "forex-news",
+    "gold",
+    "xauusd",
+    "crypto",
+    "cryptocurrency",
+    "trading",
+    "finance",
+    "stock-market",
+    "news",
+    "trading-education",
+    "free-courses"
+  ],
+  "author": "Ashiqur",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/arskymax/a4ashiqur.git"
+  },
+  "bugs": {
+    "url": "https://github.com/arskymax/a4ashiqur/issues"
+  }
 }
