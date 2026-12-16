@@ -64,7 +64,7 @@ body {
 .site-title {
   margin: 0;
   text-align: center;
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.14em;
@@ -338,9 +338,11 @@ body {
   padding: 14px 16px 8px;
   max-width: 720px; margin: 0 auto;
 }
-.vault-title { margin: 0; font-size: 24px; }
-.vault-sub { margin: 4px 0 0; color: rgba(255, 255, 255, 0.85); font-size: 13px; }
-.vault-mode { margin: 6px 0 0; font-size: 12px; font-weight: 700; }
+.vault-title { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: 0.1em; display: flex; align-items: center; gap: 10px; }
+.vault-brand-mark { width: 46px; height: 46px; }
+@media (max-width: 380px) { .vault-title { font-size: 26px; letter-spacing: 0.06em; } .vault-brand-mark { width: 38px; height: 38px; } }
+.vault-sub { margin: 3px 0 0; color: rgba(255, 255, 255, 0.8); font-size: 11px; }
+.vault-mode { margin: 2px 0 0; font-size: 11px; font-weight: 700; }
 .vault-mode.mode-cloud { color: #bff5d2; }
 .vault-mode.mode-local { color: #ffd9a0; }
 .vault-mode.mode-offline { color: #ffc9c9; }
@@ -383,20 +385,31 @@ body {
   font-size: 13px;
 }
 .sort-select option { color: #0b0d10; }
+#vaultHome { display: flex; flex-direction: column; }
+.random-ticker {
+  margin-top: 12px; text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px; letter-spacing: 0.35em;
+  color: rgba(207, 230, 255, 0.75);
+  min-height: 20px; transition: opacity 0.45s ease;
+}
+.random-ticker.tick-fade { opacity: 0.25; }
 .folder-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
+  grid-auto-rows: 1fr;
+  gap: 14px;
+  margin-top: 16px;
+  min-height: min(52svh, 460px);
 }
 @media (min-width: 640px) { .folder-grid { grid-template-columns: 1fr 1fr 1fr; } }
 .folder-card {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 14px 12px;
   cursor: pointer;
-  display: flex; flex-direction: column; gap: 2px;
+  display: flex; flex-direction: column; gap: 4px; justify-content: center;
   position: relative;
 }
 .folder-icon { line-height: 0; color: #cfe6ff; }
@@ -415,12 +428,14 @@ body {
   font-size: 14px; cursor: pointer; padding: 2px 5px;
 }
 .folder-move button:disabled { opacity: 0.3; cursor: default; }
+#folderView { margin-top: 20px; }
+#folderBack { padding: 8px 12px; margin-bottom: 4px; }
 .folder-head {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  margin-top: 14px;
+  margin-top: 10px;
 }
-.folder-name { margin: 0; font-size: 20px; flex: 1; }
-.folder-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.folder-name { margin: 0; font-size: 20px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.folder-actions { display: flex; gap: 6px; flex-wrap: wrap; max-width: 100%; }
 .item-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
 .item-row {
   display: flex; align-items: center; gap: 10px;
@@ -476,12 +491,12 @@ body {
 }
 
 /* Brand logo (header + footer) */
-.brand-mark { width: 40px; height: 40px; flex: 0 0 auto; display: block; }
+.brand-mark { width: 46px; height: 46px; flex: 0 0 auto; display: block; }
 .brand-word { white-space: nowrap; }
 .brand-4 { color: var(--accent); }
 .footer-logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: 0.14em; color: #fff; }
 .footer-logo .brand-mark { width: 30px; height: 30px; }
-@media (max-width: 380px) { .site-title { font-size: 24px; letter-spacing: 0.1em; } .brand-mark { width: 34px; height: 34px; } }
+@media (max-width: 380px) { .site-title { font-size: 26px; letter-spacing: 0.08em; } .brand-mark { width: 38px; height: 38px; } }
 
 /* Trash */
 .trash-bulk { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }

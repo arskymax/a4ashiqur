@@ -725,6 +725,7 @@ function clearBlobUrls() {
   blobUrlCache.clear();
 }
 function closeVault() {
+  stopTicker();
   // Forget everything in memory — the key, the vault, decrypted files.
   vault = null; encKey = null; cloudSaltB64 = null; localSaltB64 = null; cloudOffline = false; cloudPending = false;
   clearBlobUrls();
@@ -802,17 +803,39 @@ function folderIcon(name) {
   const d = paths[name] || paths._folder;
   return `<svg class="folder-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 }
+
+// Decorative random-number strip on vault home (not real data).
+let tickerTimer = null;
+function tickerText() {
+  const g = () => String(Math.floor(Math.random() * 10000)).padStart(4, "0");
+  return `${g()} · ${g()} · ${g()}`;
+}
+function startTicker() {
+  const el = $("#randomTicker");
+  if (!el || tickerTimer) return;
+  el.textContent = tickerText();
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  tickerTimer = setInterval(() => {
+    el.classList.add("tick-fade");
+    setTimeout(() => { el.textContent = tickerText(); el.classList.remove("tick-fade"); }, 450);
+  }, 1800);
+}
+function stopTicker() {
+  if (tickerTimer) { clearInterval(tickerTimer); tickerTimer = null; }
+}
 function renderVault() {
   setVaultMode();
   // Filter chips
   const home = $("#vaultHome"), folderView = $("#folderView");
   const searching = vaultQuery.trim() !== "";
   if (currentFolderId && !searching) {
+    stopTicker();
     home.classList.add("hidden"); folderView.classList.remove("hidden");
     renderFolderView();
     return;
   }
   home.classList.remove("hidden"); folderView.classList.add("hidden");
+  startTicker();
   // Folders grid
   const tops = topFolders();
   $("#folderGrid").innerHTML = tops.map((f, idx) => {
