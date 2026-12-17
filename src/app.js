@@ -565,6 +565,13 @@ const LEARN_TOPICS = [
       "A cryptocurrency is a digital asset recorded on a blockchain — a shared ledger no single company controls. Bitcoin, the first and largest, has a fixed maximum supply, which is why supporters call it digital gold; most other coins (altcoins) are far smaller, newer and riskier.",
       "Crypto trades 24 hours a day, seven days a week, and double-digit daily swings are normal. Crypto news — regulation, exchange problems, ETF flows, hacks — can move prices violently, and leverage products multiply both gains and liquidations.",
       "Safety before strategy: use only well-known regulated platforms available in your country, turn on two-factor authentication, never share your seed phrase, and treat every 'guaranteed return' or doubling scheme as a scam. Learn custody and order types with tiny amounts before considering anything larger."
+    ] },  { id: "l20", tag: "Risk management", title: "Stop-loss and take-profit explained: set both before you trade",
+    excerpt: "A stop-loss caps your loss, a take-profit locks your target — how to place both using levels and risk-reward, not hope.",
+    body: [
+      "A stop-loss is an order that closes your trade automatically if price moves against you to a level you chose in advance. A take-profit does the opposite: it closes the trade when price reaches your target. Together they turn a vague idea — 'I think EUR/USD will rise' — into a complete plan with a defined worst case and a defined goal, decided while you are calm instead of mid-trade while you are emotional.",
+      "Place the stop where your idea is actually wrong, not where the loss feels comfortable. If you buy near a support zone, the stop usually belongs a little beyond that zone, with room for normal wicks and spread. Then size the position backwards from the stop distance: if the stop is 40 pips away and you risk about 1% of your account, your lot size must make 40 pips equal that 1% — our free risk calculator on the tools page does this arithmetic. A tight stop with a huge lot and a wide stop with a tiny lot can risk the same money; what matters is the total.",
+      "Set the take-profit at a realistic level too — for example before the next strong resistance zone — and compare the two distances. Risking 40 pips to make 20 pips means you must win more than two trades out of three just to break even after spread; risking 40 to make 80 gives your plan room to be wrong often and still survive. Neither ratio guarantees anything, but checking it before entering stops you taking trades where the maths was against you from the start.",
+      "Two beginner traps to avoid: moving the stop further away when losing (that silently increases your risk beyond the plan), and removing the take-profit out of greed after price reaches it. Also remember stops are not magic shields — in fast news moves, price can gap or slip past your stop, so the actual loss can be larger, especially with leverage. Practise setting both orders on every demo trade until it is automatic; a trade without a stop is not a plan, it is a hope."
     ] },
 ];
 
@@ -757,7 +764,7 @@ const LESSON_IMAGES = {
   l10: "1579532537598-459ecdaf39cc", l11: "1506784983877-45594efa4cbe", l12: "1559526324-4b87b5e36e44",
   l13: "1518186285589-2f7649de83e0", l14: "1526304640581-d334cdbbf45e", l15: "1460925895917-afdab827c52f",
   l16: "1610375461246-83df859d849d", l17: "1590283603385-17ffb3a7f29f", l18: "1611974789855-9c2a0a7236a3",
-  l19: "1518546305927-5a555bb7020d",
+  l19: "1518546305927-5a555bb7020d", l20: "1484480974693-6ca0a78fb36b",
 };
 const COURSE_IMAGES = {
   "BabyPips": "1580519542036-c47de6196ba5", "IG": "1518186285589-2f7649de83e0",
@@ -1368,7 +1375,7 @@ function showView(name, articleId) {
       <div class="card-foot">${bookmarkBtn("lesson", t.id, t.title, learnPath(t))}<span class="card-meta">Save this lesson on this device</span></div>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${shareBar(t.title, learnPath(t))}
-      ${relatedLearn(t.id)}
+      ${relatedLearn(t.id, ["l20", "l2", "l3", "l14"])}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "learn" }, "/learn"); });
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
@@ -1466,7 +1473,7 @@ function showView(name, articleId) {
       </div>
       ${dailyCard()}
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
-      ${relatedLearn(null, ["l2", "l14", "l1", "l16"])}
+      ${relatedLearn(null, ["l20", "l2", "l14", "l16"])}
     </section>`;
     bindTools(view);
   } else if (name === "saved") {

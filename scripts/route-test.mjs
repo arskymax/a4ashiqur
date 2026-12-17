@@ -119,4 +119,11 @@ function mockRes() {
   }
   ok("videos/tools/credits/saved route server meta");
 }
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/learn/stop-loss-and-take-profit-explained-set-both-before-you-trade" } }, res);
+  if (res.status !== 200 || !res.body.includes("Stop-loss and take-profit explained")) fail("stop-loss lesson route meta not injected");
+  if (!res.body.includes('rel="canonical" href="https://a4ashiqur.vercel.app/learn/stop-loss-and-take-profit-explained-set-both-before-you-trade"')) fail("stop-loss lesson canonical wrong");
+  ok("stop-loss/take-profit lesson route meta");
+}
 console.log("[route] ALL CHECKS PASSED");

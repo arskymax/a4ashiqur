@@ -206,7 +206,7 @@ if (window.location.pathname !== "/today") fail(`brief URL wrong: ${window.locat
 if (!doc.querySelector("#view .share-btn")) fail("brief share button missing");
 doc.querySelector('[data-nav="learn"]').click();
 await new Promise((r) => setTimeout(r, 50));
-if (doc.querySelectorAll("#view .learn-card").length < 18) fail(`expected 18+ lessons, got ${doc.querySelectorAll("#view .learn-card").length}`);
+if (doc.querySelectorAll("#view .learn-card").length < 20) fail(`expected 20+ lessons, got ${doc.querySelectorAll("#view .learn-card").length}`);
 if (!doc.querySelector("#view .faq-item")) fail("learn FAQ missing");
 for (const f of ["manifest.webmanifest", "feed.xml"]) {
   if (!existsSync(join(dist, f))) fail(`dist/${f} missing`);

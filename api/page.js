@@ -60,6 +60,7 @@ const LEARN_META = {
   "how-to-read-candlestick-charts-a-beginner-guide-with-examples": ["How to read candlestick charts: a beginner guide with examples", "Green and red candles, bodies and wicks, timeframes and trend — how to read a candlestick chart without memorising fifty pattern names."],
   "stock-market-basics-for-beginners-in-india-shares-demat-nifty-and-sensex": ["Stock market basics for beginners in India: shares, demat, Nifty and Sensex", "What a share is, why you need a demat account, what Nifty and Sensex measure, and a safe order to learn investing and trading."],
   "cryptocurrency-for-beginners-bitcoin-basics-and-safety-rules": ["Cryptocurrency for beginners: Bitcoin basics and safety rules", "What Bitcoin and crypto actually are, why prices swing so hard, and the wallet, exchange and scam-safety rules to learn first."],
+  "stop-loss-and-take-profit-explained-set-both-before-you-trade": ["Stop-loss and take-profit explained: set both before you trade", "A stop-loss caps your loss and a take-profit locks your target — how beginners place both using levels, position size and risk-reward."],
 };
 
 

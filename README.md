@@ -36,7 +36,7 @@ preview card, so shared links open the exact story.
 ## Learn trading — free
 
 - [Learn: tips, tricks & basics](https://a4ashiqur.vercel.app/learn) —
-  19 original beginner lessons: forex trading step by step, what a pip
+  20 original beginner lessons: forex trading step by step, what a pip
   is, starting forex in India (legal basics), gold (XAUUSD) for
   beginners, candlestick charts, Indian stock market basics, crypto
   safety, the 1% risk rule, reading forex news, the economic calendar
@@ -76,7 +76,7 @@ first and never trade money you cannot afford to lose. See the
 - Server-injected SEO/social meta per route (`api/page.js`): title,
   description, canonical, Open Graph/Twitter cards and structured data
   for sections, lessons and courses; real 404s for unknown routes
-- `sitemap.xml` (46 URLs: daily brief, sections, lessons, courses,
+- `sitemap.xml` (50 URLs: daily brief, sections, lessons, courses,
   policy pages), keyword-intent section intros + FAQ blocks with
   `FAQPage` structured data, PWA manifest + bookmark/install hint,
   `robots.txt`, JSON-LD `WebSite`/`Person`/`Organization`/`Article`/

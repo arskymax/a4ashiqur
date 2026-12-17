@@ -60,7 +60,7 @@
   </url>
   <url>
     <loc>https://a4ashiqur.vercel.app/learn</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -297,5 +297,11 @@
     <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://a4ashiqur.vercel.app/learn/stop-loss-and-take-profit-explained-set-both-before-you-trade</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 </urlset>
