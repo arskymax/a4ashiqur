@@ -190,7 +190,7 @@ const breadcrumbLd = (items) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_URL + path })),
 });
-const HOME_META = ["Forex News Today, Gold & Crypto News | a4ashiqur — Free Trading Lessons", "Forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines updated through the day, plus free trading lessons and free courses for beginners on a4ashiqur by Ashiqur."];
+const HOME_META = ["a4ashiqur — Forex News Today, Gold & Crypto News, Free Trading Lessons", "Forex news today, gold (XAUUSD), crypto, stock market, business and finance headlines updated through the day, plus free trading lessons and free courses for beginners on a4ashiqur by Ashiqur."];
 
 function shareBar(title, path) {
   const url = SITE_URL + path;
@@ -1632,7 +1632,7 @@ function initBlog() {
   $("#siteSearchBtn").addEventListener("click", runSearch);
   $("#siteSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
   $("#siteSearch").addEventListener("input", runSearch);
-  $$(".footer-links [data-page]").forEach((b) => b.addEventListener("click", () => navigate({ level: "view", name: b.dataset.page }, "/" + b.dataset.page)));
+  $$(".footer-links [data-page]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); navigate({ level: "view", name: b.dataset.page }, "/" + b.dataset.page); }));
   const q = new URLSearchParams(location.search).get("q");
   if (q) { searchQuery = q; $("#siteSearch").value = q; }
   // Open at the URL the visitor arrived on (shared/deep link support).
