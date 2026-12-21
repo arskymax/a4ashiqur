@@ -573,6 +573,14 @@ const LEARN_TOPICS = [
       "Set the take-profit at a realistic level too — for example before the next strong resistance zone — and compare the two distances. Risking 40 pips to make 20 pips means you must win more than two trades out of three just to break even after spread; risking 40 to make 80 gives your plan room to be wrong often and still survive. Neither ratio guarantees anything, but checking it before entering stops you taking trades where the maths was against you from the start.",
       "Two beginner traps to avoid: moving the stop further away when losing (that silently increases your risk beyond the plan), and removing the take-profit out of greed after price reaches it. Also remember stops are not magic shields — in fast news moves, price can gap or slip past your stop, so the actual loss can be larger, especially with leverage. Practise setting both orders on every demo trade until it is automatic; a trade without a stop is not a plan, it is a hope."
     ] },
+  { id: "l21", tag: "Market hours", title: "Forex market hours in IST: when markets are open in India",
+    excerpt: "Forex runs 24 hours, five days a week — but activity is not equal all day. The Tokyo, London and New York sessions in IST, and when beginners should simply watch.",
+    body: [
+      "Forex has no single opening bell. It trades around the clock from Monday to Friday as activity passes from one financial centre to the next, then closes for the weekend. For a learner in India the useful question is not 'is the market open?' but 'who is awake and trading right now?' — because that decides how much price moves and how wide the spread is.",
+      "In rough IST terms (exact times shift by about an hour when the US and Europe change their clocks): the Tokyo session runs through the Indian morning, roughly 5:30 a.m. to 2:30 p.m. IST, and is usually the quietest for pairs like EUR/USD, though yen pairs can be livelier. London takes over in the Indian afternoon, roughly 1:30 p.m. to 10:30 p.m. IST in winter and about an hour earlier in summer, and activity normally picks up. New York joins in the Indian evening, roughly 6:30 p.m. to 3:30 a.m. IST in winter. The London–New York overlap in the Indian evening is typically the busiest window of the day, and big US releases such as CPI and non-farm payrolls land then too — 7:00 p.m. IST in US winter, 6:00 p.m. IST in US summer. Our economic calendar page shows those events in IST so you never have to convert time zones in your head.",
+      "Busiest does not mean best for a beginner. The evening overlap is when gold and major pairs can jump many pips in seconds around news, spreads widen, and a stop-loss can slip to a worse price than planned. A calmer learning routine from India is to study charts and read the day's forex news in the morning or early afternoon, watch how price behaves when London opens, and treat the US data releases as observation practice on demo rather than a race to click first.",
+      "Two more timing traps: late at night in India, after New York winds down, liquidity thins and spreads often widen, so the same trade costs more; and holding leveraged positions over the weekend means price can gap when markets reopen on Monday, jumping past your stop. Pick one session that fits your routine, learn its character on demo for a few weeks, and write down what you see — knowing when your market is awake, sleepy or dangerous is a risk skill, not a signal."
+    ] },
 ];
 
 /* ================= Free courses (verified links, plain, no affiliate) ================= */
@@ -764,7 +772,7 @@ const LESSON_IMAGES = {
   l10: "1579532537598-459ecdaf39cc", l11: "1506784983877-45594efa4cbe", l12: "1559526324-4b87b5e36e44",
   l13: "1518186285589-2f7649de83e0", l14: "1526304640581-d334cdbbf45e", l15: "1460925895917-afdab827c52f",
   l16: "1610375461246-83df859d849d", l17: "1590283603385-17ffb3a7f29f", l18: "1611974789855-9c2a0a7236a3",
-  l19: "1518546305927-5a555bb7020d", l20: "1484480974693-6ca0a78fb36b",
+  l19: "1518546305927-5a555bb7020d", l20: "1484480974693-6ca0a78fb36b", l21: "1506784983877-45594efa4cbe",
 };
 const COURSE_IMAGES = {
   "BabyPips": "1580519542036-c47de6196ba5", "IG": "1518186285589-2f7649de83e0",
@@ -1332,7 +1340,7 @@ function showView(name, articleId) {
       ${calendarHtml(120, 14)}
       <p class="risk-note">Official schedules do not publish analyst forecast/previous/actual values, so none are shown here rather than copying a commercial calendar. Education only — not financial advice. Beginners should avoid trading the exact moment of high-impact releases.</p>
       ${faqHtml(CALENDAR_FAQ)}
-      ${relatedLearn(null, ["l11", "l10", "l16", "l13"])}
+      ${relatedLearn(null, ["l21", "l11", "l10", "l16"])}
       ${relatedSections()}
     </section>`;
     bindShare(view);
@@ -1375,7 +1383,7 @@ function showView(name, articleId) {
       <div class="card-foot">${bookmarkBtn("lesson", t.id, t.title, learnPath(t))}<span class="card-meta">Save this lesson on this device</span></div>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${shareBar(t.title, learnPath(t))}
-      ${relatedLearn(t.id, ["l20", "l2", "l3", "l14"])}
+      ${relatedLearn(t.id, ["l21", "l20", "l2", "l11"])}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "learn" }, "/learn"); });
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));

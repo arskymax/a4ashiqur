@@ -126,4 +126,11 @@ function mockRes() {
   if (!res.body.includes('rel="canonical" href="https://a4ashiqur.vercel.app/learn/stop-loss-and-take-profit-explained-set-both-before-you-trade"')) fail("stop-loss lesson canonical wrong");
   ok("stop-loss/take-profit lesson route meta");
 }
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/learn/forex-market-hours-in-ist-when-markets-are-open-in-india" } }, res);
+  if (res.status !== 200 || !res.body.includes("Forex market hours in IST")) fail("market-hours lesson route meta not injected");
+  if (!res.body.includes('rel="canonical" href="https://a4ashiqur.vercel.app/learn/forex-market-hours-in-ist-when-markets-are-open-in-india"')) fail("market-hours lesson canonical wrong");
+  ok("forex market hours IST lesson route meta");
+}
 console.log("[route] ALL CHECKS PASSED");
