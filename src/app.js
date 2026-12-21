@@ -1513,9 +1513,11 @@ function showView(name, articleId) {
   } else if (name === "about") {
     view.innerHTML = `<section class="section about">
       <h2 class="section-title">About ${SITE_NAME}</h2>
-      <p>${SITE_NAME} is an independent news and research site by Ashiqur, covering daily news, forex, finance, markets, crypto, business and world stories — short, plain summaries of the stories shaping the day.</p>
+      <p><strong>${SITE_NAME}</strong> (A4ASHIQUR) is an independent, free trading news and education website by Ashiqur. If you searched for a4ashiqur, this is the official home of a4ashiqur: <a href="${SITE_URL}">${SITE_URL.replace("https://", "")}</a>.</p>
+      <p>Every day ${SITE_NAME} brings forex, gold (XAUUSD), crypto, stock market, finance, business and world headlines, a ${routeLink("/today", "daily market brief")}, and an ${routeLink("/calendar", "economic calendar in IST")} so Indian readers can see CPI, NFP and central-bank events in their own time zone.</p>
       <p>Headlines are refreshed through the day from public news feeds including ForexLive, FXStreet, CNBC, MarketWatch, BBC News, CoinDesk and Cointelegraph. Each story shows its source and links to the full report on the publisher's site.</p>
-      <p>Everything here is free to read. No account, no sign-up, no paywall.</p>
+      <p>Learning is free too: ${routeLink("/learn", "21 original beginner lessons")} on risk management, support and resistance, candlesticks, gold, crypto safety and trading psychology, honest reviews of ${routeLink("/courses", "free trading courses")}, ${routeLink("/videos", "free video lessons")}, and simple ${routeLink("/tools", "trading calculators")}. Education only — no signals, no profit promises.</p>
+      <p>Everything here is free to read. No account, no sign-up, no paywall. Start at the ${routeLink("/", "a4ashiqur homepage")} or bookmark ${routeLink("/today", "Today's Market Brief")} for your morning check.</p>
     </section>`;
   } else if (name === "privacy") {
     view.innerHTML = `<section class="section about">
