@@ -581,6 +581,14 @@ const LEARN_TOPICS = [
       "Busiest does not mean best for a beginner. The evening overlap is when gold and major pairs can jump many pips in seconds around news, spreads widen, and a stop-loss can slip to a worse price than planned. A calmer learning routine from India is to study charts and read the day's forex news in the morning or early afternoon, watch how price behaves when London opens, and treat the US data releases as observation practice on demo rather than a race to click first.",
       "Two more timing traps: late at night in India, after New York winds down, liquidity thins and spreads often widen, so the same trade costs more; and holding leveraged positions over the weekend means price can gap when markets reopen on Monday, jumping past your stop. Pick one session that fits your routine, learn its character on demo for a few weeks, and write down what you see — knowing when your market is awake, sleepy or dangerous is a risk skill, not a signal."
     ] },
+  { id: "l22", tag: "Forex basics", title: "What is leverage in forex? Margin and margin call explained",
+    excerpt: "Leverage lets a small deposit control a bigger position — and lose faster. Margin, free margin, margin call and stop-out, with a worked example.",
+    body: [
+      "Leverage is borrowed buying power. At 1:100 leverage, every 1 dollar of margin deposit can control about 100 dollars of position value; at 1:10, it controls about 10 dollars. The deposit locked to open and hold that position is called margin. Margin is not a fee and not your maximum loss — it is collateral your broker holds while the trade is open, and your profit or loss is worked out on the full position size, not on the margin.",
+      "A worked example makes the danger concrete. Suppose EUR/USD is at 1.0850 and you open 0.1 lot, which is 10,000 units, so the position is worth roughly 10,850 dollars. At 1:100 leverage the required margin is about 108.50 dollars; at 1:10 it is about 1,085 dollars. Either way, one pip on 0.1 lot is worth about 1 dollar, so a 50-pip move against you loses about 50 dollars. Notice what changed and what did not: leverage changed how much deposit was locked, but the lot size decided how fast money moved. High leverage does not make a given trade riskier by itself — it tempts you to open a lot size your account cannot survive.",
+      "Two numbers on your platform watch this for you. Equity is your balance plus floating profit or loss on open trades. Margin level is equity divided by used margin, shown as a percentage, and free margin is what is left to open new trades or absorb losses. If losses drag margin level down to your broker's margin-call level, you may be warned and blocked from opening new trades; if it falls further to the stop-out level, the broker starts closing your positions automatically, usually the losing ones first, to protect itself. Exact percentages vary by broker, so read them in the account terms before depositing anywhere — never discover them during a crash.",
+      "Beginner rules that keep leverage boring: choose lot size from your stop-loss distance and a fixed small risk, such as the 1% rule in our earlier lesson, and let the required margin be whatever it is; keep total open positions small enough that one bad news spike cannot trigger a stop-out; and treat advertising that leads with huge leverage — 1:500, 1:1000 — as a warning sign, not a feature, especially from unauthorised platforms targeting Indian residents. Practise on demo, watch the margin level column while trades move, and use the free calculators on our tools page until the arithmetic is automatic. Leverage is a tool for capital efficiency; for a beginner its main job is to be kept low and respected."
+    ] },
 ];
 
 /* ================= Free courses (verified links, plain, no affiliate) ================= */
@@ -773,6 +781,7 @@ const LESSON_IMAGES = {
   l13: "1518186285589-2f7649de83e0", l14: "1526304640581-d334cdbbf45e", l15: "1460925895917-afdab827c52f",
   l16: "1610375461246-83df859d849d", l17: "1590283603385-17ffb3a7f29f", l18: "1611974789855-9c2a0a7236a3",
   l19: "1518546305927-5a555bb7020d", l20: "1484480974693-6ca0a78fb36b", l21: "1506784983877-45594efa4cbe",
+  l22: "1526304640581-d334cdbbf45e",
 };
 const COURSE_IMAGES = {
   "BabyPips": "1580519542036-c47de6196ba5", "IG": "1518186285589-2f7649de83e0",
@@ -1383,7 +1392,7 @@ function showView(name, articleId) {
       <div class="card-foot">${bookmarkBtn("lesson", t.id, t.title, learnPath(t))}<span class="card-meta">Save this lesson on this device</span></div>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${shareBar(t.title, learnPath(t))}
-      ${relatedLearn(t.id, ["l21", "l20", "l2", "l11"])}
+      ${relatedLearn(t.id, ["l22", "l20", "l2", "l14"])}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "learn" }, "/learn"); });
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
@@ -1481,7 +1490,7 @@ function showView(name, articleId) {
       </div>
       ${dailyCard()}
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
-      ${relatedLearn(null, ["l20", "l2", "l14", "l16"])}
+      ${relatedLearn(null, ["l22", "l20", "l2", "l14"])}
     </section>`;
     bindTools(view);
   } else if (name === "saved") {

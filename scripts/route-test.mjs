@@ -133,4 +133,11 @@ function mockRes() {
   if (!res.body.includes('rel="canonical" href="https://a4ashiqur.vercel.app/learn/forex-market-hours-in-ist-when-markets-are-open-in-india"')) fail("market-hours lesson canonical wrong");
   ok("forex market hours IST lesson route meta");
 }
+{
+  const res = mockRes();
+  await handler({ headers: { host: "a4ashiqur.vercel.app" }, query: { route: "/learn/what-is-leverage-in-forex-margin-and-margin-call-explained" } }, res);
+  if (res.status !== 200 || !res.body.includes("What is leverage in forex?")) fail("leverage lesson route meta not injected");
+  if (!res.body.includes('rel="canonical" href="https://a4ashiqur.vercel.app/learn/what-is-leverage-in-forex-margin-and-margin-call-explained"')) fail("leverage lesson canonical wrong");
+  ok("leverage/margin lesson route meta");
+}
 console.log("[route] ALL CHECKS PASSED");
