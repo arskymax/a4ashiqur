@@ -589,6 +589,14 @@ const LEARN_TOPICS = [
       "Two numbers on your platform watch this for you. Equity is your balance plus floating profit or loss on open trades. Margin level is equity divided by used margin, shown as a percentage, and free margin is what is left to open new trades or absorb losses. If losses drag margin level down to your broker's margin-call level, you may be warned and blocked from opening new trades; if it falls further to the stop-out level, the broker starts closing your positions automatically, usually the losing ones first, to protect itself. Exact percentages vary by broker, so read them in the account terms before depositing anywhere — never discover them during a crash.",
       "Beginner rules that keep leverage boring: choose lot size from your stop-loss distance and a fixed small risk, such as the 1% rule in our earlier lesson, and let the required margin be whatever it is; keep total open positions small enough that one bad news spike cannot trigger a stop-out; and treat advertising that leads with huge leverage — 1:500, 1:1000 — as a warning sign, not a feature, especially from unauthorised platforms targeting Indian residents. Practise on demo, watch the margin level column while trades move, and use the free calculators on our tools page until the arithmetic is automatic. Leverage is a tool for capital efficiency; for a beginner its main job is to be kept low and respected."
     ] },
+  { id: "l23", tag: "Risk management", title: "How to calculate position size in forex: a beginner example",
+    excerpt: "Position size is not a guess: account risk divided by stop-loss distance gives your lot size. A worked EUR/USD and gold example, step by step.",
+    body: [
+      "Most beginners choose lot size by feeling — 0.01 feels safe, 0.1 feels exciting — and only afterwards discover what a loss would cost. Position sizing flips that order. You decide the money you are willing to lose first, measure your stop-loss distance second, and let those two numbers tell you the lot size. The formula is simple: lot size = risk amount divided by (stop-loss distance in pips x pip value of one standard lot). On USD-quoted major pairs like EUR/USD, one standard lot is worth about 10 dollars per pip, so the arithmetic stays friendly.",
+      "Worked example. Suppose your account is 1,000 dollars and you risk 1 percent per trade, so your risk amount is 10 dollars. Your chart idea needs a stop-loss 25 pips away. Lot size = 10 divided by (25 x 10) = 10 divided by 250 = 0.04 lot. Check it backwards: 0.04 lot is worth about 0.40 dollars per pip, and 25 pips x 0.40 = 10 dollars — exactly your planned risk, before spread and any slippage. Notice the stop distance did the deciding: a wider 50-pip stop on the same account would halve the size to 0.02 lot, while a tighter 10-pip stop would allow 0.1 lot for the same 10 dollars at risk. Same risk, different size — that is the whole point.",
+      "Gold (XAUUSD) works the same way, only the pip value changes: one standard lot of gold is 100 ounces, so a 1-dollar price move is about 100 dollars per lot. If you risk 10 dollars with a stop 5 dollars away from entry, lot size = 10 divided by (5 x 100) = 0.02 lot, which loses about 2 dollars for every 1-dollar move against you, reaching roughly 10 dollars at the stop. This is why gold punishes beginners who copy a forex lot size across: the same 0.1 lot that risks 25 dollars on a 25-pip EUR/USD stop risks about 50 dollars on a 5-dollar gold stop. Always ask what one pip, or one dollar of movement, is worth on your size before entering — our free position-size calculator on the tools page does this division for you.",
+      "Three practical rules finish the lesson. First, always round the lot size down, never up, so rounding cannot push you past your risk limit. Second, if the calculated size is below your broker's minimum (often 0.01 lot), the honest answer is to skip the trade or practise it on demo — forcing the minimum lot means risking more than your plan allows. Third, count all open trades together: three positions each risking 1 percent on correlated pairs like EUR/USD and GBP/USD can lose close to 3 percent in one dollar move, so total open risk matters, not just per-trade risk. Practise the calculation on every demo trade until it takes ten seconds; position size is the one part of trading that is fully in your control, and it decides whether a normal losing streak is a lesson or the end of the account."
+    ] },
 ];
 
 /* ================= Free courses (verified links, plain, no affiliate) ================= */
@@ -781,7 +789,7 @@ const LESSON_IMAGES = {
   l13: "1518186285589-2f7649de83e0", l14: "1526304640581-d334cdbbf45e", l15: "1460925895917-afdab827c52f",
   l16: "1610375461246-83df859d849d", l17: "1590283603385-17ffb3a7f29f", l18: "1611974789855-9c2a0a7236a3",
   l19: "1518546305927-5a555bb7020d", l20: "1484480974693-6ca0a78fb36b", l21: "1506784983877-45594efa4cbe",
-  l22: "1526304640581-d334cdbbf45e",
+  l22: "1526304640581-d334cdbbf45e", l23: "1484480974693-6ca0a78fb36b",
 };
 const COURSE_IMAGES = {
   "BabyPips": "1580519542036-c47de6196ba5", "IG": "1518186285589-2f7649de83e0",
@@ -1392,7 +1400,7 @@ function showView(name, articleId) {
       <div class="card-foot">${bookmarkBtn("lesson", t.id, t.title, learnPath(t))}<span class="card-meta">Save this lesson on this device</span></div>
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
       ${shareBar(t.title, learnPath(t))}
-      ${relatedLearn(t.id, ["l22", "l20", "l2", "l14"])}
+      ${relatedLearn(t.id, ["l23", "l22", "l20", "l2"])}
     </article>`;
     $("#backHome").addEventListener("click", () => { if (!goBack()) navigate({ level: "view", name: "learn" }, "/learn"); });
     $$("#view [data-crumb-home]").forEach((b) => b.addEventListener("click", () => navigate({ level: "home" }, "/")));
@@ -1490,7 +1498,7 @@ function showView(name, articleId) {
       </div>
       ${dailyCard()}
       <p class="risk-note">${esc(RISK_DISCLAIMER)}</p>
-      ${relatedLearn(null, ["l22", "l20", "l2", "l14"])}
+      ${relatedLearn(null, ["l23", "l22", "l20", "l2"])}
     </section>`;
     bindTools(view);
   } else if (name === "saved") {

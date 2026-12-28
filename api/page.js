@@ -62,7 +62,7 @@ const LEARN_META = {
   "cryptocurrency-for-beginners-bitcoin-basics-and-safety-rules": ["Cryptocurrency for beginners: Bitcoin basics and safety rules", "What Bitcoin and crypto actually are, why prices swing so hard, and the wallet, exchange and scam-safety rules to learn first."],
   "stop-loss-and-take-profit-explained-set-both-before-you-trade": ["Stop-loss and take-profit explained: set both before you trade", "A stop-loss caps your loss and a take-profit locks your target — how beginners place both using levels, position size and risk-reward."],
   "forex-market-hours-in-ist-when-markets-are-open-in-india": ["Forex market hours in IST: when markets are open in India", "Forex market hours in IST: Tokyo, London and New York sessions for Indian beginners, the busy evening overlap, and when to watch instead of trade."],
-  "what-is-leverage-in-forex-margin-and-margin-call-explained": ["What is leverage in forex? Margin and margin call explained", "What leverage in forex really means: margin, free margin, margin level, margin call and stop-out explained for beginners with a worked 0.1-lot example."],
+  "what-is-leverage-in-forex-margin-and-margin-call-explained": ["What is leverage in forex? Margin and margin call explained", "What leverage in forex really means: margin, free margin, margin level, margin call and stop-out explained for beginners with a worked 0.1-lot example."],  "how-to-calculate-position-size-in-forex-a-beginner-example": ["How to calculate position size in forex: a beginner example", "How to calculate position size in forex: risk amount divided by stop-loss distance gives lot size, with worked EUR/USD and gold (XAUUSD) examples for beginners."],
 };
 
 
